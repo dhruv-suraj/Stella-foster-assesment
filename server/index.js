@@ -1,0 +1,94 @@
+import express from 'express';
+import cors from 'cors';
+import dotenv from 'dotenv';
+import { Pool } from 'pg';
+import { fileURLToPath } from 'url';
+import { dirname } from 'path';
+
+import authRoutes from './routes/auth.js';
+import userRoutes from './routes/users.js';
+import assistantRoutes from './routes/assistants.js';
+import contactRoutes from './routes/contacts.js';
+import callLogRoutes from './routes/callLogs.js';
+import { authenticateToken, validateOrgAccess } from './middleware/auth.js';
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = dirname(__filename);
+
+dotenv.config({ path: '.env' });
+
+const app = express();
+const PORT = process.env.PORT || 3001;
+
+// Database Connection Pool
+export const pool = new Pool({
+  user: process.env.DB_USER || 'dhruvsuraj',
+  host: process.env.DB_HOST || 'localhost',
+  database: process.env.DB_NAME || 'voiceai_db',
+  password: process.env.DB_PASSWORD || '',
+  port: process.env.DB_PORT || 5432,
+});
+
+// Test database connection
+pool.query('SELECT NOW()', (err, res) => {
+  if (err) {
+    console.error('Database connection error:', err);
+    process.exit(1);
+  } else {
+    console.log('✓ Database connected:', res.rows[0]);
+  }
+});
+
+// Middleware
+app.use(cors({
+  origin: process.env.FRONTEND_URL || 'http://localhost:5173',
+  credentials: true,
+}));
+app.use(express.json());
+app.use(express.urlencoded({ extended: true }));
+
+// Request logging
+app.use((req, res, next) => {
+  console.log(`${new Date().toISOString()} - ${req.method} ${req.path}`);
+  next();
+});
+
+// Health check
+app.get('/api/health', (req, res) => {
+  res.json({ status: 'ok', timestamp: new Date().toISOString() });
+});
+
+// Public Routes (No authentication required)
+app.use('/api/auth', authRoutes);
+
+// Protected Routes (Require authentication)
+app.use('/api/users', authenticateToken, validateOrgAccess, userRoutes);
+app.use('/api/assistants', authenticateToken, validateOrgAccess, assistantRoutes);
+app.use('/api/contacts', authenticateToken, validateOrgAccess, contactRoutes);
+app.use('/api/call-logs', authenticateToken, validateOrgAccess, callLogRoutes);
+
+// Error handling middleware
+app.use((err, req, res, next) => {
+  console.error('Error:', err);
+
+  if (err.message === 'Unauthorized') {
+    return res.status(401).json({ error: 'Unauthorized' });
+  }
+
+  if (err.message === 'Forbidden') {
+    return res.status(403).json({ error: 'Forbidden' });
+  }
+
+  res.status(500).json({ error: err.message || 'Internal Server Error' });
+});
+
+// 404 handler
+app.use((req, res) => {
+  res.status(404).json({ error: 'Route not found' });
+});
+
+app.listen(PORT, () => {
+  console.log(`\n🚀 Voice AI Backend Server running on http://localhost:${PORT}`);
+  console.log(`📊 Database: ${process.env.DB_NAME || 'voiceai_db'}`);
+  console.log(`🌐 Frontend URL: ${process.env.FRONTEND_URL || 'http://localhost:5173'}\n`);
+});

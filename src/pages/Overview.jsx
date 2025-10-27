@@ -14,6 +14,8 @@ export default function Overview({
   addToCallHistory,
   callHistory = [],
   onAssistantChange,
+  user,
+  token,
 }) {
   const [isCallActive, setIsCallActive] = useState(false);
   const [isMicEnabled, setIsMicEnabled] = useState(true);
@@ -38,6 +40,8 @@ export default function Overview({
   const vapiInstance = useRef(null);
   const callTimerRef = useRef(null);
   const transcriptRef = useRef('');
+  const vapiCallIdRef = useRef(null);
+  const pollIntervalRef = useRef(null);
 
   useEffect(() => {
     if (!vapiPublicKey) return;
@@ -50,15 +54,47 @@ export default function Overview({
 
     return () => {
       if (callTimerRef.current) clearInterval(callTimerRef.current);
+      if (pollIntervalRef.current) clearInterval(pollIntervalRef.current);
       if (vapiInstance.current) vapiInstance.current.stop();
     };
   }, [vapiPublicKey]);
 
   useEffect(() => {
     const fetchAssistants = async () => {
-      if (!vapiPrivateKey) return;
-      const assistants = await vapiService.fetchAssistants(vapiPrivateKey);
+      let assistants = [];
+
+      // Clients only see assistants assigned to their organization
+      if (user?.role !== 'owner' && user?.organization_id && token) {
+        try {
+          const response = await fetch(
+            `http://localhost:3001/api/assistants?org_id=${user.organization_id}`,
+            {
+              headers: {
+                Authorization: `Bearer ${token}`,
+              },
+            }
+          );
+          if (response.ok) {
+            const data = await response.json();
+            assistants = data.assistants || [];
+          }
+        } catch (error) {
+          console.error('Failed to fetch client assistants:', error);
+        }
+      }
+      // Developers see all VAPI assistants
+      else if (vapiPrivateKey) {
+        assistants = await vapiService.fetchAssistants(vapiPrivateKey);
+      }
+
       setAvailableAssistants(assistants);
+      console.log('Available assistants set to:', assistants);
+
+      // For non-owner users, auto-select the first assigned assistant only if not already selected
+      if (user?.role !== 'owner' && assistants.length > 0 && !selectedAssistant) {
+        console.log('Auto-selecting first assistant for client');
+        onAssistantChange(assistants[0]);
+      }
 
       if (assistants.length === 0 || csvContacts.length === 0) return;
       setCsvContacts((previous) =>
@@ -70,7 +106,7 @@ export default function Overview({
       );
     };
     fetchAssistants();
-  }, [vapiPrivateKey]);
+  }, [vapiPrivateKey, user, token, selectedAssistant, onAssistantChange]);
 
   const handleCallStart = () => {
     setIsCallActive(true);
@@ -83,22 +119,100 @@ export default function Overview({
     }, 1000);
   };
 
-  const handleCallEnd = () => {
+  const handleCallEnd = async () => {
     setIsCallActive(false);
     setCallStatus('idle');
     if (callTimerRef.current) clearInterval(callTimerRef.current);
 
-    if (transcriptRef.current || phoneNumber || selectedContact) {
-      const callRecord = {
-        id: Date.now(),
-        phoneNumber: phoneNumber || selectedContact?.phoneNumber,
-        name: customerName || selectedContact?.name || 'Unknown',
-        duration: callDuration,
-        transcript: transcriptRef.current,
-        timestamp: new Date().toISOString(),
-      };
-      addToCallHistory(callRecord);
-      setCallTranscript(transcriptRef.current);
+    // Always create a call record for local history
+    const callRecord = {
+      id: Date.now(),
+      phoneNumber: phoneNumber || selectedContact?.phoneNumber || 'Unknown',
+      name: customerName || selectedContact?.name || 'Unknown',
+      duration: callDuration,
+      transcript: transcriptRef.current,
+      timestamp: new Date().toISOString(),
+    };
+
+    addToCallHistory(callRecord);
+    setCallTranscript(transcriptRef.current);
+
+    // Save call log to database from VAPI data
+    if (selectedAssistant && token && vapiCallIdRef.current && vapiPrivateKey) {
+      try {
+        console.log('Fetching call details from VAPI for call ID:', vapiCallIdRef.current);
+
+        // Fetch complete call details from VAPI
+        const vapiCallDetails = await vapiService.fetchCall(vapiCallIdRef.current, vapiPrivateKey);
+
+        if (vapiCallDetails) {
+          console.log('VAPI Call Details:', vapiCallDetails);
+          console.log('VAPI Duration field:', vapiCallDetails.duration);
+          console.log('VAPI Duration type:', typeof vapiCallDetails.duration);
+          console.log('Local call duration (seconds):', callDuration);
+
+          // Calculate duration from VAPI data or fall back to local timer
+          let durationSeconds = Math.round(callDuration);
+
+          if (vapiCallDetails.duration) {
+            // VAPI duration could be in milliseconds or seconds, try both
+            const duration = parseFloat(vapiCallDetails.duration);
+            if (duration > 60) {
+              // Likely in milliseconds
+              durationSeconds = Math.round(duration / 1000);
+            } else if (duration > 0) {
+              // Likely in seconds
+              durationSeconds = Math.round(duration);
+            }
+          }
+
+          const callLogData = {
+            vapi_call_id: vapiCallDetails.id,
+            assistant_id: selectedAssistant.id,
+            customer_number: vapiCallDetails.customer?.number || callRecord.phoneNumber,
+            customer_name: vapiCallDetails.customer?.name || callRecord.name,
+            duration_seconds: durationSeconds,
+            transcript: vapiCallDetails.transcript || '',
+            recording_url: vapiCallDetails.recordingUrl || null,
+            status: vapiCallDetails.status || 'ended',
+          };
+
+          console.log('Calculated duration_seconds:', durationSeconds);
+
+          console.log('Saving call log to database:', callLogData);
+
+          const response = await fetch('http://localhost:3001/api/call-logs', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              Authorization: `Bearer ${token}`,
+            },
+            body: JSON.stringify(callLogData),
+          });
+
+          if (!response.ok) {
+            const error = await response.json();
+            console.error('Failed to save call log:', error);
+          } else {
+            const data = await response.json();
+            console.log('Call log saved successfully:', data);
+          }
+        } else {
+          console.error('Failed to fetch call details from VAPI');
+        }
+      } catch (error) {
+        console.error('Error saving call log:', error);
+      } finally {
+        // Clear the VAPI call ID
+        vapiCallIdRef.current = null;
+      }
+    } else {
+      console.log('Cannot save to database - missing:', {
+        selectedAssistant: !!selectedAssistant,
+        token: !!token,
+        vapiCallId: !!vapiCallIdRef.current,
+        vapiPrivateKey: !!vapiPrivateKey,
+      });
     }
   };
 
@@ -152,8 +266,13 @@ export default function Overview({
       if (!apiKey) throw new Error('API key not configured');
       if (!vapiPhoneNumberId) throw new Error('Phone Number ID not configured');
 
+      // Use vapi_assistant_id for API calls (this is the VAPI ID)
+      // For clients, selectedAssistant comes from database and has vapi_assistant_id
+      // For owners, selectedAssistant comes from VAPI and might use id directly
+      const assistantIdForCall = selectedAssistant.vapi_assistant_id || selectedAssistant.id;
+
       const callPayload = {
-        assistantId: selectedAssistant.id,
+        assistantId: assistantIdForCall,
         phoneNumberId: vapiPhoneNumberId,
         customer: {
           number: phoneToCall,
@@ -183,8 +302,17 @@ export default function Overview({
         throw new Error(responseData.message || responseData.error || `HTTP ${response.status}`);
       }
 
+      // Store the VAPI call ID for later use when call ends
+      vapiCallIdRef.current = responseData.id;
+      console.log('Call initiated with VAPI ID:', vapiCallIdRef.current);
+
       handleCallStart();
       alert('Call initiated! Connecting...');
+
+      // Start polling for call status to detect when call ends
+      if (vapiPrivateKey) {
+        startCallStatusPolling(vapiCallIdRef.current);
+      }
     } catch (error) {
       console.error('Failed to start call:', error);
       setCallStatus('idle');
@@ -195,7 +323,14 @@ export default function Overview({
   const endCall = async () => {
     setCallStatus('ending');
     try {
+      // Clear polling interval if active
+      if (pollIntervalRef.current) {
+        clearInterval(pollIntervalRef.current);
+        pollIntervalRef.current = null;
+      }
       await vapiInstance.current?.stop();
+      // Trigger handleCallEnd manually since stop() might not trigger the event
+      handleCallEnd();
     } catch (error) {
       console.error('Failed to end call:', error);
     }
@@ -349,11 +484,13 @@ export default function Overview({
       validatedContacts
         .filter((contact) => contact.valid)
         .forEach((contact) => {
-          const assistantId = contact.assignedAssistant?.id || selectedAssistant.id;
-          if (!contactsByAssistant[assistantId]) {
-            contactsByAssistant[assistantId] = [];
+          // Use vapi_assistant_id for VAPI API calls
+          const assistantIdForApi = (contact.assignedAssistant?.vapi_assistant_id || contact.assignedAssistant?.id) ||
+                                     (selectedAssistant?.vapi_assistant_id || selectedAssistant?.id);
+          if (!contactsByAssistant[assistantIdForApi]) {
+            contactsByAssistant[assistantIdForApi] = [];
           }
-          contactsByAssistant[assistantId].push(contact);
+          contactsByAssistant[assistantIdForApi].push(contact);
         });
 
       const callIds = [];
@@ -429,6 +566,37 @@ export default function Overview({
     setSelectedContactIds([]);
   };
 
+  const startCallStatusPolling = async (callId) => {
+    let pollCount = 0;
+    const maxPolls = 600; // 5 minutes with 500ms interval
+
+    const pollInterval = setInterval(async () => {
+      pollCount += 1;
+      if (pollCount > maxPolls) {
+        clearInterval(pollInterval);
+        console.log('Call polling timeout reached');
+        return;
+      }
+
+      try {
+        const callStatus = await vapiService.getCallStatus(callId, vapiPrivateKey);
+        if (!callStatus) return;
+
+        console.log(`Call status: ${callStatus.status}`);
+
+        if (callStatus.status === 'ended') {
+          clearInterval(pollInterval);
+          console.log('Call ended, triggering handleCallEnd');
+          handleCallEnd();
+        }
+      } catch (error) {
+        console.error(`Error polling call status for ${callId}:`, error);
+      }
+    }, 500);
+
+    pollIntervalRef.current = pollInterval;
+  };
+
   const pollCallStatus = (callIds) => {
     const completedCalls = new Set();
     let pollCount = 0;
@@ -469,6 +637,36 @@ export default function Overview({
               displayStatus = 'completed';
               displayMessage = `✓ Call ended - ${callStatus.endedReason || 'Completed'}`;
               completedCalls.add(callId);
+
+              // Save batch call log to database
+              if (token && callStatus.customer?.number) {
+                const assistantIdForDb = selectedAssistant?.id;
+                const saveCallLog = async () => {
+                  try {
+                    const callLogData = {
+                      vapi_call_id: callId,
+                      assistant_id: assistantIdForDb,
+                      customer_number: callStatus.customer.number,
+                      customer_name: callStatus.customer.name || 'Unknown',
+                      duration_seconds: callStatus.duration || 0,
+                      transcript: callStatus.transcript || '',
+                      status: 'ended',
+                    };
+
+                    await fetch('http://localhost:3001/api/call-logs', {
+                      method: 'POST',
+                      headers: {
+                        'Content-Type': 'application/json',
+                        Authorization: `Bearer ${token}`,
+                      },
+                      body: JSON.stringify(callLogData),
+                    });
+                  } catch (error) {
+                    console.error('Error saving batch call log:', error);
+                  }
+                };
+                saveCallLog();
+              }
               break;
             default:
               displayMessage = `${callStatus.status}`;
@@ -582,24 +780,82 @@ export default function Overview({
             </div>
             <div className={styles.assistantPanel}>
               <p className={styles.assistantLabel}>Assistant</p>
-              <AssistantSelector
-                vapiPrivateKey={vapiPrivateKey}
-                selectedAssistantId={selectedAssistant?.id}
-                onAssistantChange={handleAssistantChange}
-                assistantDetails={assistantMeta}
-              />
-              {assistantMeta ? (
-                <div className={styles.smallText}>
-                  <strong>{assistantMeta.name}</strong>
-                  {assistantMetaLines.length > 0 && (
-                    <>
-                      <br />
-                      {assistantMetaLines.join(' · ')}
-                    </>
+              {user?.role === 'owner' ? (
+                <>
+                  <AssistantSelector
+                    vapiPrivateKey={vapiPrivateKey}
+                    selectedAssistantId={selectedAssistant?.id}
+                    onAssistantChange={handleAssistantChange}
+                    assistantDetails={assistantMeta}
+                  />
+                  {assistantMeta ? (
+                    <div className={styles.smallText}>
+                      <strong>{assistantMeta.name}</strong>
+                      {assistantMetaLines.length > 0 && (
+                        <>
+                          <br />
+                          {assistantMetaLines.join(' · ')}
+                        </>
+                      )}
+                    </div>
+                  ) : (
+                    <div className={styles.smallText}>Choose an assistant to unlock outbound calling.</div>
                   )}
-                </div>
+                </>
               ) : (
-                <div className={styles.smallText}>Choose an assistant to unlock outbound calling.</div>
+                <>
+                  {availableAssistants && availableAssistants.length > 0 ? (
+                    <div style={{ marginTop: '12px' }}>
+                      <select
+                        value={selectedAssistant?.id || ''}
+                        onChange={(e) => {
+                          const assistant = availableAssistants.find((a) => a.id === e.target.value);
+                          if (assistant) onAssistantChange(assistant);
+                        }}
+                        style={{
+                          width: '100%',
+                          padding: '12px 16px',
+                          borderRadius: '8px',
+                          border: '1px solid rgba(255, 255, 255, 0.2)',
+                          background: 'rgba(255, 255, 255, 0.05)',
+                          color: '#f5f5f5',
+                          fontSize: '14px',
+                          fontFamily: 'inherit',
+                          cursor: 'pointer',
+                          transition: 'all 0.2s ease',
+                        }}
+                        onFocus={(e) => {
+                          e.currentTarget.style.borderColor = '#ff4f00';
+                          e.currentTarget.style.background = 'rgba(255, 79, 0, 0.1)';
+                        }}
+                        onBlur={(e) => {
+                          e.currentTarget.style.borderColor = 'rgba(255, 255, 255, 0.2)';
+                          e.currentTarget.style.background = 'rgba(255, 255, 255, 0.05)';
+                        }}
+                      >
+                        <option value="">Select an assistant...</option>
+                        {availableAssistants.map((assistant) => (
+                          <option key={assistant.id} value={assistant.id}>
+                            {assistant.name} - {typeof assistant.model === 'string' ? assistant.model : (assistant.model?.model || 'N/A')}
+                          </option>
+                        ))}
+                      </select>
+                      {selectedAssistant && (
+                        <div className={styles.smallText} style={{ marginTop: '12px' }}>
+                          <strong>{selectedAssistant.name}</strong>
+                          {assistantMetaLines.length > 0 && (
+                            <>
+                              <br />
+                              {assistantMetaLines.join(' · ')}
+                            </>
+                          )}
+                        </div>
+                      )}
+                    </div>
+                  ) : (
+                    <div className={styles.smallText}>Loading assigned assistants...</div>
+                  )}
+                </>
               )}
             </div>
           </div>

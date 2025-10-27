@@ -2,19 +2,44 @@ import { Copy, Download } from 'lucide-react';
 import { useState, useEffect } from 'react';
 import { vapiService } from '../services/vapiService';
 
-export default function CallLogs({ callHistory, vapiPrivateKey }) {
+export default function CallLogs({ callHistory, vapiPrivateKey, token, user }) {
   const [expandedCallId, setExpandedCallId] = useState(null);
   const [vapiCallLogs, setVapiCallLogs] = useState([]);
+  const [databaseCallLogs, setDatabaseCallLogs] = useState([]);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState(null);
-  const [activeTab, setActiveTab] = useState('vapi'); // 'vapi' or 'local'
+  const [activeTab, setActiveTab] = useState(user?.role === 'member' ? 'database' : 'vapi');
 
-  // Fetch VAPI call logs when component mounts
+  // Fetch call logs based on user role
   useEffect(() => {
-    if (activeTab === 'vapi' && vapiPrivateKey) {
+    if (user?.role === 'member' && token) {
+      // Members see database call logs only
+      fetchDatabaseCallLogs();
+    } else if (user?.role === 'owner' && vapiPrivateKey) {
+      // Owners see VAPI call logs
       fetchVapiCallLogs();
     }
-  }, [activeTab, vapiPrivateKey]);
+  }, [token, vapiPrivateKey, user?.role]);
+
+  const fetchDatabaseCallLogs = async () => {
+    setIsLoading(true);
+    setError(null);
+    try {
+      const response = await fetch('http://localhost:3001/api/call-logs', {
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+      });
+      if (!response.ok) throw new Error('Failed to fetch call logs');
+      const data = await response.json();
+      setDatabaseCallLogs(data.call_logs || []);
+    } catch (err) {
+      setError('Failed to fetch call logs from database');
+      console.error('Error:', err);
+    } finally {
+      setIsLoading(false);
+    }
+  };
 
   const fetchVapiCallLogs = async () => {
     setIsLoading(true);
@@ -60,28 +85,55 @@ export default function CallLogs({ callHistory, vapiPrivateKey }) {
         <h3 className="m-0 text-lg font-semibold text-text-primary">Call Logs</h3>
       </div>
 
-      {/* Tabs */}
+      {/* Tabs - Show different tabs based on user role */}
       <div className="mb-4 flex gap-2 border-b border-border-default">
-        <button
-          onClick={() => setActiveTab('vapi')}
-          className={`border-b-2 px-4 py-2 text-sm font-medium transition ${
-            activeTab === 'vapi'
-              ? 'border-accent-primary text-accent-primary'
-              : 'border-transparent text-text-secondary hover:text-text-primary'
-          }`}
-        >
-          VOICE AI Call Logs ({vapiCallLogs.length})
-        </button>
-        <button
-          onClick={() => setActiveTab('local')}
-          className={`border-b-2 px-4 py-2 text-sm font-medium transition ${
-            activeTab === 'local'
-              ? 'border-accent-primary text-accent-primary'
-              : 'border-transparent text-text-secondary hover:text-text-primary'
-          }`}
-        >
-          Local History ({callHistory.length})
-        </button>
+        {user?.role === 'member' ? (
+          <>
+            <button
+              onClick={() => setActiveTab('database')}
+              className={`border-b-2 px-4 py-2 text-sm font-medium transition ${
+                activeTab === 'database'
+                  ? 'border-accent-primary text-accent-primary'
+                  : 'border-transparent text-text-secondary hover:text-text-primary'
+              }`}
+            >
+              Call Logs ({databaseCallLogs.length})
+            </button>
+            <button
+              onClick={() => setActiveTab('local')}
+              className={`border-b-2 px-4 py-2 text-sm font-medium transition ${
+                activeTab === 'local'
+                  ? 'border-accent-primary text-accent-primary'
+                  : 'border-transparent text-text-secondary hover:text-text-primary'
+              }`}
+            >
+              Local History ({callHistory.length})
+            </button>
+          </>
+        ) : (
+          <>
+            <button
+              onClick={() => setActiveTab('vapi')}
+              className={`border-b-2 px-4 py-2 text-sm font-medium transition ${
+                activeTab === 'vapi'
+                  ? 'border-accent-primary text-accent-primary'
+                  : 'border-transparent text-text-secondary hover:text-text-primary'
+              }`}
+            >
+              VOICE AI Call Logs ({vapiCallLogs.length})
+            </button>
+            <button
+              onClick={() => setActiveTab('local')}
+              className={`border-b-2 px-4 py-2 text-sm font-medium transition ${
+                activeTab === 'local'
+                  ? 'border-accent-primary text-accent-primary'
+                  : 'border-transparent text-text-secondary hover:text-text-primary'
+              }`}
+            >
+              Local History ({callHistory.length})
+            </button>
+          </>
+        )}
       </div>
 
       {/* VAPI Call Logs Tab */}
@@ -135,6 +187,119 @@ export default function CallLogs({ callHistory, vapiPrivateKey }) {
             </div>
           )}
         </>
+      )}
+
+      {/* Database Call Logs Tab (for members only) */}
+      {activeTab === 'database' && user?.role === 'member' && (
+        <>
+          {isLoading ? (
+            <div className="rounded-container border border-border-default bg-background-secondary/50 p-8 text-center text-text-secondary">
+              Loading call logs...
+            </div>
+          ) : error ? (
+            <div className="rounded-container border border-red-500/30 bg-red-500/10 p-8 text-center text-red-400">
+              {error}
+            </div>
+          ) : databaseCallLogs.length === 0 ? (
+            <div className="rounded-container border border-border-default bg-background-secondary/50 p-8 text-center text-text-secondary">
+              No call logs yet. Start making calls to see them here!
+            </div>
+          ) : (
+            <div className="space-y-2">
+              {databaseCallLogs.map((call) => (
+                <div
+                  key={call.id}
+                  className="rounded-button border border-border-default bg-background-secondary/50 p-4 text-sm"
+                >
+                  <div className="flex items-center justify-between">
+                    <div className="flex-1">
+                      <div className="font-semibold text-text-primary">
+                        {call.customer_name || 'Unknown'}
+                      </div>
+                      <div className="text-xs text-text-secondary">
+                        {call.customer_number || 'N/A'}
+                      </div>
+                    </div>
+                    <div className="text-accent-primary font-medium">
+                      {call.duration_seconds ? formatDuration(call.duration_seconds) : 'N/A'}
+                    </div>
+                    <div className="text-xs text-text-secondary">
+                      {call.started_at ? new Date(call.started_at).toLocaleString() : 'N/A'}
+                    </div>
+                    <button
+                      onClick={() => setExpandedCallId(expandedCallId === call.id ? null : call.id)}
+                      className="ml-4 rounded-button border border-accent-primary/50 bg-accent-primary/10 px-3 py-1 text-xs font-medium text-accent-primary transition hover:bg-accent-primary/20"
+                    >
+                      {expandedCallId === call.id ? 'Hide' : 'View'}
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </>
+      )}
+
+      {/* Expanded View - Database Call Logs */}
+      {activeTab === 'database' && user?.role === 'member' && expandedCallId && (
+        <div className="mt-2 rounded-button border border-border-default bg-background-secondary/50 p-4">
+          {databaseCallLogs.find((c) => c.id === expandedCallId) && (
+            <>
+              <div className="flex flex-col gap-4">
+                {/* Call Details Header */}
+                <div>
+                  <h4 className="mb-3 text-sm font-semibold text-text-primary">Call Details</h4>
+                  <div className="space-y-2 text-xs text-text-secondary">
+                    <div className="flex justify-between">
+                      <span>Customer:</span>
+                      <span className="text-text-primary">{databaseCallLogs.find((c) => c.id === expandedCallId)?.customer_name || 'Unknown'}</span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span>Phone Number:</span>
+                      <span className="text-text-primary">{databaseCallLogs.find((c) => c.id === expandedCallId)?.customer_number || 'N/A'}</span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span>Duration:</span>
+                      <span className="text-text-primary">{databaseCallLogs.find((c) => c.id === expandedCallId)?.duration_seconds ? formatDuration(databaseCallLogs.find((c) => c.id === expandedCallId)?.duration_seconds) : 'N/A'}</span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span>Started At:</span>
+                      <span className="text-text-primary">{databaseCallLogs.find((c) => c.id === expandedCallId)?.started_at ? new Date(databaseCallLogs.find((c) => c.id === expandedCallId)?.started_at).toLocaleString() : 'N/A'}</span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span>Status:</span>
+                      <span className="text-accent-primary font-medium">{databaseCallLogs.find((c) => c.id === expandedCallId)?.status || 'ended'}</span>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Call Transcript */}
+                {databaseCallLogs.find((c) => c.id === expandedCallId)?.transcript && (
+                  <div>
+                    <h4 className="mb-3 text-sm font-semibold text-text-primary">Call Transcript</h4>
+                    <div className="max-h-72 overflow-y-auto rounded-button border border-border-default bg-background-primary p-3 font-mono text-xs text-text-secondary whitespace-pre-wrap break-words">
+                      {databaseCallLogs.find((c) => c.id === expandedCallId)?.transcript || 'No transcript available'}
+                    </div>
+                  </div>
+                )}
+
+                {/* Recording */}
+                {databaseCallLogs.find((c) => c.id === expandedCallId)?.recording_url && (
+                  <div>
+                    <h4 className="mb-3 text-sm font-semibold text-text-primary">Call Recording</h4>
+                    <audio
+                      controls
+                      className="w-full rounded-button border border-border-default bg-background-primary"
+                    >
+                      <source src={databaseCallLogs.find((c) => c.id === expandedCallId)?.recording_url} type="audio/mpeg" />
+                      Your browser does not support the audio element.
+                    </audio>
+                  </div>
+                )}
+              </div>
+            </>
+          )}
+        </div>
       )}
 
       {/* Local History Tab */}

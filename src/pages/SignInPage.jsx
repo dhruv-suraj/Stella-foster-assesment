@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { ArrowLeft, Mail, Lock, Eye, EyeOff } from 'lucide-react';
 import styles from './SignInPage.module.css';
 
-export default function SignInPage({ onBack, onSignIn, onCreateAccount }) {
+export default function SignInPage({ onBack, onSignIn }) {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -19,12 +19,32 @@ export default function SignInPage({ onBack, onSignIn, onCreateAccount }) {
     }
 
     setIsLoading(true);
-    setTimeout(() => {
-      if (email && password) {
-        onSignIn();
+
+    try {
+      const response = await fetch('http://localhost:3001/api/auth/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email, password }),
+      });
+
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.error || 'Invalid credentials');
       }
+
+      const data = await response.json();
+
+      // Store token and user in localStorage
+      localStorage.setItem('accessToken', data.tokens.accessToken);
+      localStorage.setItem('user', JSON.stringify(data.user));
+
+      // Call the parent callback
+      onSignIn();
+    } catch (err) {
+      setError(err.message || 'Sign in failed. Please try again.');
+    } finally {
       setIsLoading(false);
-    }, 1000);
+    }
   };
 
   return (
@@ -122,14 +142,9 @@ export default function SignInPage({ onBack, onSignIn, onCreateAccount }) {
           </form>
 
           <div className={styles.footer}>
-            New to Voice AI?{' '}
-            <button
-              type="button"
-              className={styles.linkButton}
-              onClick={onCreateAccount}
-            >
-              Create an account
-            </button>
+            <p style={{ fontSize: '14px', color: '#666', textAlign: 'center', margin: 0 }}>
+              Contact your administrator if you need access
+            </p>
           </div>
         </div>
       </div>
