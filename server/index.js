@@ -62,10 +62,12 @@ const corsOptions = {
       'http://localhost:5173',
       'http://localhost:3000',
       process.env.FRONTEND_URL,
-      // Add your Vercel frontend URL here
+      // Vercel frontend URLs
       'https://voiceai-rust.vercel.app',
-      // Allow any URL containing vercel.app for staging deployments
       /^https:\/\/.*\.vercel\.app$/,
+      // Netlify frontend URLs
+      'https://darling-madeleine-9de682.netlify.app',
+      /^https:\/\/.*\.netlify\.app$/,
     ].filter(Boolean);
 
     // Allow requests with no origin (like mobile apps or curl requests)
