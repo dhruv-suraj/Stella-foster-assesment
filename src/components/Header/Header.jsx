@@ -4,12 +4,11 @@ import styles from './Header.module.css';
 const navLinks = [
   { label: 'Product', href: '#product' },
   { label: 'Solutions', href: '#solutions' },
-  { label: 'Pricing', href: '#pricing' },
   { label: 'Customers', href: '#customers' },
   { label: 'Resources', href: '#resources' },
 ];
 
-export default function Header() {
+export default function Header({ onDemoClick }) {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
 
   return (
@@ -31,14 +30,18 @@ export default function Header() {
         <div className={styles.actions}>
           <button className={`${styles.search} subtle-scale-on-hover`} type="button">
             <span className={styles.searchIcon} aria-hidden="true">⌕</span>
-            <span>Search Fin</span>
+            <span>Search Voice Ai</span>
           </button>
           <a href="#contact" className={styles.secondaryAction}>
             Contact Sales
           </a>
-          <a href="#demo" className={`button button-primary ${styles.primaryAction}`}>
+          <button
+            onClick={onDemoClick}
+            className={`button button-primary ${styles.primaryAction}`}
+            style={{ border: 'none', background: 'inherit', cursor: 'pointer', padding: 0 }}
+          >
             View Demo
-          </a>
+          </button>
         </div>
 
         <button
@@ -68,9 +71,16 @@ export default function Header() {
             <a href="#contact" className={styles.mobileContact}>
               Contact Sales
             </a>
-            <a href="#demo" className={`button button-primary ${styles.mobileCta}`}>
+            <button
+              onClick={() => {
+                onDemoClick();
+                setIsMenuOpen(false);
+              }}
+              className={`button button-primary ${styles.mobileCta}`}
+              style={{ border: 'none', background: 'inherit', cursor: 'pointer', padding: 0, width: '100%' }}
+            >
               View Demo
-            </a>
+            </button>
           </div>
         </nav>
       </div>

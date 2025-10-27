@@ -46,7 +46,7 @@ src/
 
 **Key Elements:**
 - H1: "The #1 AI Agent for all customer service—now on the phone"
-- Subheading: Descriptive text about Fin Voice
+- Subheading: Descriptive text about Voice Ai
 - Two CTAs: "Start Free Trial" and "View Demo"
 - Gradient or dark background with subtle animations
 - Badge: "#1 Agent on G2" and uptime indicators
@@ -66,7 +66,7 @@ src/
 - Description text
 - Phone mockup showing interface
 - Animated particles dome above phone (250 particles)
-- Dialogue text: "Fin: and Williamsburg store."
+- Dialogue text: "Voice Ai: and Williamsburg store."
 - Three feature tiles below
 
 **Styling:**

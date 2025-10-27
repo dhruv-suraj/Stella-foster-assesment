@@ -1,12 +1,85 @@
-import { BarChart3, Grid, FileText, MessageCircle, LogOut } from 'lucide-react';
+import { LayoutDashboard, TrendingUp, Layers, FlaskConical, MessageCircle, LogOut } from 'lucide-react';
 import Overview from './pages/Overview';
 import Metrics from './pages/Metrics';
 import StructuredOutputs from './pages/StructuredOutputs';
 import TestSuites from './pages/TestSuites';
 import CallLogs from './pages/CallLogs';
 import AssistantSelector from './components/AssistantSelector';
+import Sidebar from './components/dashboard/Sidebar';
 
 const VAPI_PHONE_NUMBER_ID = import.meta.env.VITE_VAPI_PHONE_NUMBER_ID || '';
+
+const SHELL_STYLE = {
+  display: 'flex',
+  minHeight: '100vh',
+  color: '#f5f5f5',
+  background: 'linear-gradient(135deg, #040404 0%, #090909 45%, #0d0d0f 100%)',
+  fontFamily: '-apple-system, BlinkMacSystemFont, "Inter", "Helvetica Neue", Arial, sans-serif',
+};
+
+const HEADER_STYLE = {
+  padding: '24px 48px',
+  borderBottom: '1px solid rgba(255, 255, 255, 0.08)',
+  background: 'rgba(5, 5, 5, 0.72)',
+  backdropFilter: 'blur(14px)',
+  display: 'flex',
+  alignItems: 'center',
+  justifyContent: 'space-between',
+  boxShadow: '0 26px 48px rgba(0, 0, 0, 0.35)',
+};
+
+const MAIN_STYLE = {
+  flex: 1,
+  overflow: 'auto',
+  padding: '48px',
+  position: 'relative',
+};
+
+const MAIN_BACKDROP_STYLE = {
+  position: 'absolute',
+  inset: 0,
+  pointerEvents: 'none',
+  background: 'radial-gradient(circle at 20% 20%, rgba(255, 79, 0, 0.12), transparent 55%), radial-gradient(circle at 80% 0%, rgba(248, 161, 69, 0.08), transparent 60%)',
+};
+
+const MAIN_INNER_STYLE = {
+  position: 'relative',
+  zIndex: 1,
+};
+
+const STATUS_BADGE_STYLE = {
+  border: '1px solid rgba(255, 255, 255, 0.08)',
+  borderRadius: '999px',
+  padding: '10px 18px',
+  fontSize: '11px',
+  letterSpacing: '0.28em',
+  textTransform: 'uppercase',
+  color: 'rgba(255, 255, 255, 0.65)',
+};
+
+const LOGOUT_BUTTON_STYLE = {
+  display: 'flex',
+  alignItems: 'center',
+  gap: '8px',
+  padding: '12px 18px',
+  borderRadius: '999px',
+  border: 'none',
+  background: 'linear-gradient(135deg, rgba(255, 79, 0, 0.82), rgba(248, 161, 69, 0.74))',
+  color: '#050505',
+  fontSize: '13px',
+  fontWeight: 700,
+  cursor: 'pointer',
+  transition: 'transform 0.2s ease, box-shadow 0.2s ease',
+  boxShadow: '0 18px 46px rgba(255, 79, 0, 0.35)',
+};
+
+const navItems = [
+  { id: 'overview', label: 'Overview', icon: LayoutDashboard },
+  { id: 'metrics', label: 'Metrics', icon: TrendingUp },
+  { id: 'structured-outputs', label: 'Structured Outputs', icon: Layers },
+  { id: 'test-suites', label: 'Test Suites', icon: FlaskConical },
+  { id: 'call-logs', label: 'Call Logs', icon: MessageCircle },
+];
 
 export default function Dashboard({
   currentPage,
@@ -20,14 +93,6 @@ export default function Dashboard({
   vapiPrivateKey,
   onLogout,
 }) {
-  const navItems = [
-    { id: 'overview', label: 'Overview', icon: BarChart3 },
-    { id: 'metrics', label: 'Metrics', icon: BarChart3 },
-    { id: 'structured-outputs', label: 'Structured Outputs', icon: Grid },
-    { id: 'test-suites', label: 'Test Suites', icon: FileText },
-    { id: 'call-logs', label: 'Call Logs', icon: MessageCircle },
-  ];
-
   const renderPage = () => {
     switch (currentPage) {
       case 'overview':
@@ -39,6 +104,8 @@ export default function Dashboard({
             selectedAssistant={selectedAssistant}
             assistantDetails={assistantDetails}
             addToCallHistory={addToCallHistory}
+            callHistory={callHistory}
+            onAssistantChange={onAssistantChange}
           />
         );
       case 'metrics':
@@ -58,135 +125,25 @@ export default function Dashboard({
             selectedAssistant={selectedAssistant}
             assistantDetails={assistantDetails}
             addToCallHistory={addToCallHistory}
+            callHistory={callHistory}
+            onAssistantChange={onAssistantChange}
           />
         );
     }
   };
 
-  const getPageTitle = () => {
-    const item = navItems.find((item) => item.id === currentPage);
-    return item ? item.label : 'Overview';
-  };
+  const getPageTitle = () => navItems.find((item) => item.id === currentPage)?.label || 'Overview';
 
   return (
-    <div style={{ display: 'flex', height: '100vh', color: '#ffffff', fontFamily: '-apple-system, BlinkMacSystemFont, Segoe UI, Roboto' }}>
-      {/* Sidebar - VOICE AI Style */}
-      <div style={{
-        width: '250px',
-        background: 'rgba(10, 10, 10, 0.5)',
-        backdropFilter: 'blur(8px)',
-        display: 'flex',
-        flexDirection: 'column',
-        borderRight: '1px solid rgba(30, 64, 175, 0.15)',
-        overflowY: 'auto',
-        boxShadow: '0 4px 12px rgba(0, 0, 0, 0.3)'
-      }}>
-        {/* Logo */}
-        <div style={{
-          padding: '24px 20px',
-          borderBottom: '1px solid rgba(30, 64, 175, 0.15)',
-          flexShrink: 0,
-          background: 'rgba(30, 64, 175, 0.05)'
-        }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-            <div style={{
-              width: '36px',
-              height: '36px',
-              background: 'rgba(30, 64, 175, 0.2)',
-              borderRadius: '6px',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              fontSize: '18px',
-            }}>🎤</div>
-            <h1 style={{ fontSize: '18px', fontWeight: '700', margin: 0, color: '#ffffff', letterSpacing: '-0.5px' }}>
-              Voice AI
-            </h1>
-          </div>
-        </div>
+    <div style={SHELL_STYLE}>
+      <Sidebar items={navItems} activeId={currentPage} onSelect={setCurrentPage} />
 
-        {/* Navigation */}
-        <nav style={{ flex: 1, padding: '12px 8px', display: 'flex', flexDirection: 'column', gap: '4px' }}>
-          {navItems.map((item) => {
-            const Icon = item.icon;
-            const isActive = currentPage === item.id;
-            return (
-              <button
-                key={item.id}
-                onClick={() => setCurrentPage(item.id)}
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '12px',
-                  padding: '10px 14px',
-                  borderRadius: '6px',
-                  border: isActive ? '1px solid rgba(30, 64, 175, 0.3)' : '1px solid transparent',
-                  background: isActive ? 'rgba(30, 64, 175, 0.15)' : 'transparent',
-                  cursor: 'pointer',
-                  fontSize: '13px',
-                  color: isActive ? '#60a5fa' : '#b0b0b0',
-                  fontWeight: isActive ? '600' : '500',
-                  transition: 'all 0.2s ease',
-                  boxShadow: isActive ? '0 0 12px rgba(30, 64, 175, 0.15)' : 'none'
-                }}
-                onMouseEnter={(e) => {
-                  if (!isActive) {
-                    e.currentTarget.style.background = 'rgba(30, 64, 175, 0.1)';
-                    e.currentTarget.style.color = '#ffffff';
-                  }
-                }}
-                onMouseLeave={(e) => {
-                  if (!isActive) {
-                    e.currentTarget.style.background = 'transparent';
-                    e.currentTarget.style.color = '#b0b0b0';
-                  }
-                }}
-              >
-                <Icon size={16} style={{ color: isActive ? '#3b82f6' : 'currentColor' }} />
-                <span>{item.label}</span>
-              </button>
-            );
-          })}
-        </nav>
-
-        {/* Footer info */}
-        <div style={{
-          padding: '14px 12px',
-          borderTop: '1px solid rgba(30, 64, 175, 0.15)',
-          fontSize: '11px',
-          color: '#6b7280',
-          textAlign: 'center',
-          letterSpacing: '0.3px'
-        }}>
-          v1.0 • Powered by VAPI
-        </div>
-      </div>
-
-      {/* Main Content */}
-      <div style={{ flex: 1, display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
-        {/* Header - VOICE AI Style */}
-        <div style={{
-          padding: '20px 32px',
-          borderBottom: '1px solid rgba(30, 64, 175, 0.1)',
-          background: 'rgba(5, 5, 5, 0.8)',
-          backdropFilter: 'blur(8px)',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          boxShadow: '0 4px 12px rgba(0, 0, 0, 0.3)'
-        }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '20px', flex: 1 }}>
-            <h2 style={{
-              margin: 0,
-              fontSize: '24px',
-              fontWeight: '700',
-              letterSpacing: '-0.5px',
-              color: '#ffffff'
-            }}>
-              {getPageTitle()}
-            </h2>
+      <div style={{ flex: 1, display: 'flex', flexDirection: 'column', position: 'relative', overflow: 'hidden' }}>
+        <header style={HEADER_STYLE}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '24px', flex: 1 }}>
+            <h2 style={{ margin: 0, fontSize: '26px', fontWeight: 700, letterSpacing: '-0.04em' }}>{getPageTitle()}</h2>
             {currentPage === 'overview' && (
-              <div style={{ flex: 1, maxWidth: '350px' }}>
+              <div style={{ flex: 1, maxWidth: '360px' }}>
                 <AssistantSelector
                   vapiPrivateKey={vapiPrivateKey}
                   selectedAssistantId={selectedAssistant?.id}
@@ -196,61 +153,35 @@ export default function Dashboard({
               </div>
             )}
           </div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-            <div style={{
-              fontSize: '12px',
-              color: '#b0b0b0',
-              padding: '8px 14px',
-              background: 'rgba(30, 64, 175, 0.1)',
-              borderRadius: '6px',
-              border: '1px solid rgba(30, 64, 175, 0.2)',
-              letterSpacing: '0.3px',
-              fontWeight: '500'
-            }}>
+
+          <div style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
+            <div style={STATUS_BADGE_STYLE}>
               {callHistory.length > 0 ? `${callHistory.length} calls` : 'No calls yet'}
             </div>
-            <button
-              onClick={onLogout}
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: '6px',
-                padding: '8px 14px',
-                background: 'rgba(220, 38, 38, 0.1)',
-                border: '1px solid rgba(220, 38, 38, 0.2)',
-                borderRadius: '6px',
-                color: '#fca5a5',
-                fontSize: '12px',
-                fontWeight: '600',
-                cursor: 'pointer',
-                transition: 'all 0.2s ease',
-                letterSpacing: '0.3px',
-              }}
-              onMouseEnter={(e) => {
-                e.currentTarget.style.background = 'rgba(220, 38, 38, 0.2)';
-                e.currentTarget.style.borderColor = 'rgba(220, 38, 38, 0.4)';
-              }}
-              onMouseLeave={(e) => {
-                e.currentTarget.style.background = 'rgba(220, 38, 38, 0.1)';
-                e.currentTarget.style.borderColor = 'rgba(220, 38, 38, 0.2)';
-              }}
-            >
-              <LogOut size={14} />
-              Logout
-            </button>
+            {onLogout && (
+              <button
+                type="button"
+                onClick={onLogout}
+                style={LOGOUT_BUTTON_STYLE}
+                onMouseEnter={(event) => {
+                  event.currentTarget.style.transform = 'translateY(-2px)';
+                  event.currentTarget.style.boxShadow = '0 26px 56px rgba(255, 79, 0, 0.42)';
+                }}
+                onMouseLeave={(event) => {
+                  event.currentTarget.style.transform = 'translateY(0)';
+                  event.currentTarget.style.boxShadow = LOGOUT_BUTTON_STYLE.boxShadow;
+                }}
+              >
+                <LogOut size={16} /> Logout
+              </button>
+            )}
           </div>
-        </div>
+        </header>
 
-        {/* Content Area */}
-        <div style={{
-          flex: 1,
-          overflowY: 'auto',
-          padding: '32px',
-          background: '#050505',
-          position: 'relative'
-        }}>
-          {renderPage()}
-        </div>
+        <main style={MAIN_STYLE}>
+          <div style={MAIN_BACKDROP_STYLE} />
+          <div style={MAIN_INNER_STYLE}>{renderPage()}</div>
+        </main>
       </div>
     </div>
   );

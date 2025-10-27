@@ -9,6 +9,8 @@ const bullets = [
 
 export default function Pricing() {
   const [ref, isVisible] = useReveal();
+  const base = import.meta.env.BASE_URL || '/';
+  const dashboardPath = base.endsWith('/') ? `${base}dashboard` : `${base}/dashboard`;
 
   return (
     <section id="pricing" className={`section-spacing ${styles.pricing}`} ref={ref}>
@@ -17,7 +19,7 @@ export default function Pricing() {
           <span className={styles.sectionLabel}>FAIR, OUTCOME-BASED PRICING</span>
           <h2>Simple, outcome-based pricing</h2>
           <p>
-            Predictable pricing that scales with impact. Only pay when Fin resolves the call — never for transfers or escalations.
+            Predictable pricing that scales with impact. Only pay when Voice Ai resolves the call — never for transfers or escalations.
             Get transparent reporting down to the penny.
           </p>
           <ul className={styles.bulletList}>
@@ -37,7 +39,7 @@ export default function Pricing() {
             <a href="#contact" className="button button-primary">
               Contact sales
             </a>
-            <a href="#demo" className="button button-ghost">
+            <a href={dashboardPath} className="button button-ghost">
               Try the simulator
             </a>
           </div>

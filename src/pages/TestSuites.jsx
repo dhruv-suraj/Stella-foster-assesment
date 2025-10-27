@@ -1,16 +1,9 @@
 export default function TestSuites({ callHistory }) {
   return (
-    <div style={{
-      padding: '40px 20px',
-      textAlign: 'center',
-      backgroundColor: 'rgba(255, 255, 255, 0.05)',
-      borderRadius: '12px',
-      border: '1px solid rgba(255, 255, 255, 0.1)',
-      color: 'rgba(255, 255, 255, 0.7)',
-    }}>
-      <h3 style={{ margin: '0 0 12px 0', color: '#fff', fontSize: '18px' }}>Test Suites</h3>
-      <p>Create and manage test scenarios for your voice AI assistant.</p>
-      <p style={{ fontSize: '12px', marginTop: '8px', color: 'rgba(255, 255, 255, 0.5)' }}>
+    <div className="rounded-container border border-border-default bg-background-secondary/50 p-8 text-center">
+      <h3 className="mb-3 text-lg font-semibold text-text-primary">Test Suites</h3>
+      <p className="text-text-secondary">Create and manage test scenarios for your voice AI assistant.</p>
+      <p className="mt-2 text-xs text-text-secondary/60">
         {callHistory.length > 0 ? `${callHistory.length} calls completed` : 'No calls yet'}
       </p>
     </div>

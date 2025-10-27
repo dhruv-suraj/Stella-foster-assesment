@@ -1,14 +1,19 @@
-import { Phone, PhoneOff, Mic, MicOff, Upload, Copy, Download } from 'lucide-react';
 import { useState, useEffect, useRef } from 'react';
+import { Mic, MicOff, Copy, Download, PhoneCall } from 'lucide-react';
 import Vapi from '@vapi-ai/web';
 import { vapiService } from '../services/vapiService';
+import AssistantSelector from '../components/AssistantSelector';
+import styles from './Overview.module.css';
 
 export default function Overview({
   vapiPublicKey,
   vapiPrivateKey,
   vapiPhoneNumberId,
   selectedAssistant,
+  assistantDetails,
   addToCallHistory,
+  callHistory = [],
+  onAssistantChange,
 }) {
   const [isCallActive, setIsCallActive] = useState(false);
   const [isMicEnabled, setIsMicEnabled] = useState(true);
@@ -19,7 +24,6 @@ export default function Overview({
   const [callTranscript, setCallTranscript] = useState('');
   const [csvContacts, setCsvContacts] = useState([]);
   const [selectedContact, setSelectedContact] = useState(null);
-  const [showTranscript, setShowTranscript] = useState(false);
   const [showImportModal, setShowImportModal] = useState(false);
   const [availableAssistants, setAvailableAssistants] = useState([]);
   const [selectedContactIds, setSelectedContactIds] = useState([]);
@@ -29,20 +33,20 @@ export default function Overview({
   const [showEditModal, setShowEditModal] = useState(false);
   const [showBatchCallStatus, setShowBatchCallStatus] = useState(false);
   const [batchCallStatus, setBatchCallStatus] = useState([]);
-  const expectedRingTime = 30; // Default 30 seconds
+  const expectedRingTime = 30;
 
   const vapiInstance = useRef(null);
   const callTimerRef = useRef(null);
   const transcriptRef = useRef('');
 
   useEffect(() => {
-    if (vapiPublicKey) {
-      vapiInstance.current = new Vapi(vapiPublicKey);
-      vapiInstance.current.on('call-start', handleCallStart);
-      vapiInstance.current.on('call-end', handleCallEnd);
-      vapiInstance.current.on('message', handleMessage);
-      vapiInstance.current.on('error', handleError);
-    }
+    if (!vapiPublicKey) return;
+
+    vapiInstance.current = new Vapi(vapiPublicKey);
+    vapiInstance.current.on('call-start', handleCallStart);
+    vapiInstance.current.on('call-end', handleCallEnd);
+    vapiInstance.current.on('message', handleMessage);
+    vapiInstance.current.on('error', handleError);
 
     return () => {
       if (callTimerRef.current) clearInterval(callTimerRef.current);
@@ -50,29 +54,20 @@ export default function Overview({
     };
   }, [vapiPublicKey]);
 
-  // Fetch available assistants for the dropdown
   useEffect(() => {
     const fetchAssistants = async () => {
-      if (vapiPrivateKey) {
-        const assistants = await vapiService.fetchAssistants(vapiPrivateKey);
-        setAvailableAssistants(assistants);
+      if (!vapiPrivateKey) return;
+      const assistants = await vapiService.fetchAssistants(vapiPrivateKey);
+      setAvailableAssistants(assistants);
 
-        // If CSV contacts were loaded with null assistants, reassign them now
-        if (assistants.length > 0 && csvContacts.length > 0) {
-          setCsvContacts(prevContacts =>
-            prevContacts.map(contact => {
-              if (contact.assignedAssistant === null) {
-                const randomIndex = Math.floor(Math.random() * assistants.length);
-                return {
-                  ...contact,
-                  assignedAssistant: assistants[randomIndex],
-                };
-              }
-              return contact;
-            })
-          );
-        }
-      }
+      if (assistants.length === 0 || csvContacts.length === 0) return;
+      setCsvContacts((previous) =>
+        previous.map((contact) => {
+          if (contact.assignedAssistant) return contact;
+          const randomIndex = Math.floor(Math.random() * assistants.length);
+          return { ...contact, assignedAssistant: assistants[randomIndex] };
+        })
+      );
     };
     fetchAssistants();
   }, [vapiPrivateKey]);
@@ -84,7 +79,7 @@ export default function Overview({
     transcriptRef.current = '';
 
     callTimerRef.current = setInterval(() => {
-      setCallDuration((prev) => prev + 1);
+      setCallDuration((previous) => previous + 1);
     }, 1000);
   };
 
@@ -100,20 +95,19 @@ export default function Overview({
         name: customerName || selectedContact?.name || 'Unknown',
         duration: callDuration,
         transcript: transcriptRef.current,
-        timestamp: new Date().toLocaleString(),
+        timestamp: new Date().toISOString(),
       };
       addToCallHistory(callRecord);
       setCallTranscript(transcriptRef.current);
-      setShowTranscript(true);
     }
   };
 
   const handleMessage = (message) => {
-    if (message && message.transcription) {
-      transcriptRef.current += (transcriptRef.current ? '\n' : '') + message.transcription;
+    if (message?.transcription) {
+      transcriptRef.current += `${transcriptRef.current ? '\n' : ''}${message.transcription}`;
     }
-    if (message && message.type === 'transcript') {
-      transcriptRef.current += (transcriptRef.current ? '\n' : '') + message.text;
+    if (message?.type === 'transcript') {
+      transcriptRef.current += `${transcriptRef.current ? '\n' : ''}${message.text}`;
     }
   };
 
@@ -125,26 +119,12 @@ export default function Overview({
 
   const formatPhoneNumber = (phone) => {
     if (!phone) return '';
-
-    // Remove all non-digit characters except +
     let cleaned = phone.replace(/[^\d+]/g, '');
-
-    // If it doesn't start with +, add +1 (US default)
     if (!cleaned.startsWith('+')) {
-      // If it's 10 digits, assume it's US
-      if (cleaned.length === 10) {
-        cleaned = '+1' + cleaned;
-      }
-      // If it's 11 digits and starts with 1, add +
-      else if (cleaned.length === 11 && cleaned.startsWith('1')) {
-        cleaned = '+' + cleaned;
-      }
-      // Otherwise, assume +1 prefix
-      else if (cleaned.length < 15) {
-        cleaned = '+1' + cleaned;
-      }
+      if (cleaned.length === 10) cleaned = '+1' + cleaned;
+      else if (cleaned.length === 11 && cleaned.startsWith('1')) cleaned = '+' + cleaned;
+      else if (cleaned.length < 15) cleaned = '+1' + cleaned;
     }
-
     return cleaned;
   };
 
@@ -160,32 +140,17 @@ export default function Overview({
       return;
     }
 
-    // Format phone number to E.164
     phoneToCall = formatPhoneNumber(phoneToCall);
-
-    // Validate E.164 format
     if (!/^\+\d{1,15}$/.test(phoneToCall)) {
-      alert(`Invalid phone number format. Please use E.164 format like +1-202-555-0173 or just the number (we'll add +1)`);
+      alert('Invalid phone number format. Please use E.164 like +1-202-555-0173.');
       return;
     }
 
     setCallStatus('connecting');
     try {
       const apiKey = vapiPrivateKey || vapiPublicKey;
-
-      if (!apiKey) {
-        throw new Error('API key not configured');
-      }
-
-      if (!vapiPhoneNumberId) {
-        throw new Error('Phone Number ID not configured');
-      }
-
-      console.log('Starting call with:');
-      console.log('Assistant ID:', selectedAssistant.id);
-      console.log('Assistant Name:', selectedAssistant.name);
-      console.log('Phone Number:', phoneToCall);
-      console.log('API Key:', apiKey.substring(0, 10) + '...');
+      if (!apiKey) throw new Error('API key not configured');
+      if (!vapiPhoneNumberId) throw new Error('Phone Number ID not configured');
 
       const callPayload = {
         assistantId: selectedAssistant.id,
@@ -196,7 +161,6 @@ export default function Overview({
         },
       };
 
-      // If you want to pass the name as a variable override to the assistant
       if (customerName) {
         callPayload.assistantOverrides = {
           variableValues: {
@@ -205,26 +169,20 @@ export default function Overview({
         };
       }
 
-      console.log('Call payload:', JSON.stringify(callPayload, null, 2));
-
       const response = await fetch('https://api.vapi.ai/call', {
         method: 'POST',
         headers: {
-          'Authorization': `Bearer ${apiKey}`,
+          Authorization: `Bearer ${apiKey}`,
           'Content-Type': 'application/json',
         },
         body: JSON.stringify(callPayload),
       });
 
-      console.log('Response status:', response.status);
       const responseData = await response.json();
-      console.log('Response data:', responseData);
-
       if (!response.ok) {
-        throw new Error(responseData.message || responseData.error || `HTTP ${response.status}: ${response.statusText}`);
+        throw new Error(responseData.message || responseData.error || `HTTP ${response.status}`);
       }
 
-      console.log('Call started successfully:', responseData);
       handleCallStart();
       alert('Call initiated! Connecting...');
     } catch (error) {
@@ -237,16 +195,16 @@ export default function Overview({
   const endCall = async () => {
     setCallStatus('ending');
     try {
-      await vapiInstance.current.stop();
+      await vapiInstance.current?.stop();
     } catch (error) {
       console.error('Failed to end call:', error);
     }
   };
 
   const toggleMic = () => {
-    setIsMicEnabled(!isMicEnabled);
+    setIsMicEnabled((prev) => !prev);
     if (vapiInstance.current) {
-      vapiInstance.current.setMuted(!isMicEnabled);
+      vapiInstance.current.setMuted(isMicEnabled);
     }
   };
 
@@ -260,38 +218,26 @@ export default function Overview({
         const csv = e.target?.result;
         if (!csv) return;
 
-        const lines = csv.split('\n');
+        const lines = String(csv).split('\n');
         const contacts = [];
-
         for (let i = 1; i < lines.length; i++) {
           const line = lines[i].trim();
           if (!line) continue;
-
           const parts = line.split(',').map((p) => p.trim());
           if (parts.length >= 2) {
             const phoneIndex = parts.findIndex((p) => /\d{7,}/.test(p.replace(/[^\d]/g, '')));
             const nameIndex = phoneIndex === 0 ? 1 : 0;
-
             if (phoneIndex !== -1) {
-              // Randomly assign an assistant from available assistants
-              let assignedAssistant = null;
-              if (availableAssistants && availableAssistants.length > 0) {
-                const randomIndex = Math.floor(Math.random() * availableAssistants.length);
-                assignedAssistant = availableAssistants[randomIndex];
-                console.log(`Assigned assistant "${assignedAssistant.name}" to ${parts[nameIndex]}`);
-              } else {
-                console.warn(`No assistants available for ${parts[nameIndex]} - will assign when assistants load`);
-              }
-              contacts.push({
-                id: contacts.length,
+              const contact = {
+                id: i,
                 name: parts[nameIndex] || 'Unknown',
                 phoneNumber: parts[phoneIndex],
-                assignedAssistant: assignedAssistant,
-              });
+                assignedAssistant: availableAssistants[0] || null,
+              };
+              contacts.push(contact);
             }
           }
         }
-
         if (contacts.length > 0) {
           setCsvContacts(contacts);
         }
@@ -307,22 +253,23 @@ export default function Overview({
   const clearContacts = () => {
     setCsvContacts([]);
     setSelectedContact(null);
+    setSelectedContactIds([]);
     setPhoneNumber('');
     setCustomerName('');
   };
 
   const updateContactAssistant = (contactId, assistant) => {
-    setCsvContacts(csvContacts.map(contact =>
-      contact.id === contactId
-        ? { ...contact, assignedAssistant: assistant }
-        : contact
-    ));
+    setCsvContacts((previous) =>
+      previous.map((contact) =>
+        contact.id === contactId ? { ...contact, assignedAssistant: assistant } : contact
+      )
+    );
   };
 
   const toggleContactSelection = (contactId) => {
-    setSelectedContactIds(prev =>
+    setSelectedContactIds((prev) =>
       prev.includes(contactId)
-        ? prev.filter(id => id !== contactId)
+        ? prev.filter((id) => id !== contactId)
         : [...prev, contactId]
     );
   };
@@ -331,7 +278,7 @@ export default function Overview({
     if (selectedContactIds.length === csvContacts.length) {
       setSelectedContactIds([]);
     } else {
-      setSelectedContactIds(csvContacts.map(c => c.id));
+      setSelectedContactIds(csvContacts.map((c) => c.id));
     }
   };
 
@@ -343,11 +290,13 @@ export default function Overview({
   };
 
   const saveEditedContact = () => {
-    setCsvContacts(csvContacts.map(contact =>
-      contact.id === editingContactId
-        ? { ...contact, name: editName, phoneNumber: editPhone }
-        : contact
-    ));
+    setCsvContacts((previous) =>
+      previous.map((contact) =>
+        contact.id === editingContactId
+          ? { ...contact, name: editName, phoneNumber: editPhone }
+          : contact
+      )
+    );
     setShowEditModal(false);
     setEditingContactId(null);
   };
@@ -357,14 +306,19 @@ export default function Overview({
       alert('Please select at least one contact to call');
       return;
     }
+    if (!selectedAssistant?.id) {
+      alert('Select a primary assistant before launching batch calls');
+      return;
+    }
 
-    const selectedContacts = csvContacts.filter(c => selectedContactIds.includes(c.id));
+    const selectedContactsList = csvContacts.filter((contact) =>
+      selectedContactIds.includes(contact.id)
+    );
 
-    // Initialize status for all contacts
-    const initialStatus = selectedContacts.map(contact => ({
+    const initialStatus = selectedContactsList.map((contact) => ({
       id: contact.id,
       name: contact.name,
-      status: 'pending', // pending, queued, ringing, in-progress, completed, failed
+      status: 'pending',
       message: 'Waiting to call...',
       callId: null,
     }));
@@ -373,237 +327,178 @@ export default function Overview({
     setShowBatchCallStatus(true);
 
     try {
-      // Validate and format phone numbers
-      const validatedContacts = selectedContacts.map(contact => {
-        let phoneToCall = contact.phoneNumber;
-        phoneToCall = formatPhoneNumber(phoneToCall);
-
-        if (!/^\+\d{1,15}$/.test(phoneToCall)) {
-          return { ...contact, valid: false, formattedPhone: phoneToCall };
-        }
-        return { ...contact, valid: true, formattedPhone: phoneToCall };
+      const validatedContacts = selectedContactsList.map((contact) => {
+        const formattedPhone = formatPhoneNumber(contact.phoneNumber);
+        const valid = /^\+\d{1,15}$/.test(formattedPhone);
+        return { ...contact, formattedPhone, valid };
       });
 
-      // Mark invalid contacts as failed
-      const invalidContacts = validatedContacts.filter(c => !c.valid);
+      const invalidContacts = validatedContacts.filter((contact) => !contact.valid);
       if (invalidContacts.length > 0) {
-        setBatchCallStatus(prev =>
-          prev.map(s =>
-            invalidContacts.find(ic => ic.id === s.id)
-              ? { ...s, status: 'failed', message: 'Invalid phone number format' }
-              : s
+        setBatchCallStatus((previous) =>
+          previous.map((status) =>
+            invalidContacts.find((contact) => contact.id === status.id)
+              ? { ...status, status: 'failed', message: 'Invalid phone number format' }
+              : status
           )
         );
       }
 
-      // Build customers array for batch call
-      const customers = validatedContacts
-        .filter(c => c.valid)
-        .map(contact => ({
-          number: contact.formattedPhone,
-          name: contact.name,
-        }));
-
-      if (customers.length === 0) {
-        alert('No valid phone numbers to call');
-        return;
-      }
-
-      // Build batch payload - call each contact with their assigned assistant
       const apiKey = vapiPrivateKey || vapiPublicKey;
-
-      // For batch calling with different assistants, we need to make separate calls
-      // Group contacts by assistant
       const contactsByAssistant = {};
-      validatedContacts.filter(c => c.valid).forEach(contact => {
-        const assistantId = contact.assignedAssistant?.id || 'default';
-        if (!contactsByAssistant[assistantId]) {
-          contactsByAssistant[assistantId] = [];
-        }
-        contactsByAssistant[assistantId].push(contact);
-      });
+      validatedContacts
+        .filter((contact) => contact.valid)
+        .forEach((contact) => {
+          const assistantId = contact.assignedAssistant?.id || selectedAssistant.id;
+          if (!contactsByAssistant[assistantId]) {
+            contactsByAssistant[assistantId] = [];
+          }
+          contactsByAssistant[assistantId].push(contact);
+        });
 
-      // Make batch calls for each assistant group
       const callIds = [];
       for (const [assistantId, contacts] of Object.entries(contactsByAssistant)) {
-        // Update status to queued
-        setBatchCallStatus(prev =>
-          prev.map(s =>
-            contacts.find(c => c.id === s.id)
-              ? { ...s, status: 'queued', message: 'Call queued - preparing to dial...' }
-              : s
+        setBatchCallStatus((previous) =>
+          previous.map((status) =>
+            contacts.find((contact) => contact.id === status.id)
+              ? { ...status, status: 'queued', message: 'Call queued - preparing to dial...' }
+              : status
           )
         );
 
-        const batchPayload = {
-          assistantId: assistantId === 'default' ? selectedAssistant?.id : assistantId,
+        const payload = {
+          assistantId,
           phoneNumberId: vapiPhoneNumberId,
-          customers: contacts.map(c => ({
-            number: c.formattedPhone,
-            name: c.name,
+          customers: contacts.map((contact) => ({
+            number: contact.formattedPhone,
+            name: contact.name,
           })),
         };
-
-        // Add assistant overrides if available
-        if (assistantId !== 'default') {
-          batchPayload.assistantOverrides = {
-            variableValues: {
-              name: 'Customer',
-            },
-          };
-        }
-
-        console.log('Making batch call with payload:', batchPayload);
 
         const response = await fetch('https://api.vapi.ai/call', {
           method: 'POST',
           headers: {
-            'Authorization': `Bearer ${apiKey}`,
+            Authorization: `Bearer ${apiKey}`,
             'Content-Type': 'application/json',
           },
-          body: JSON.stringify(batchPayload),
+          body: JSON.stringify(payload),
         });
 
+        const responseData = await response.json();
         if (!response.ok) {
-          const errorData = await response.json();
-          console.error('Failed to make batch call:', errorData);
-          setBatchCallStatus(prev =>
-            prev.map(s =>
-              contacts.find(c => c.id === s.id)
-                ? { ...s, status: 'failed', message: `Failed: ${errorData.message || 'Unknown error'}` }
-                : s
+          setBatchCallStatus((previous) =>
+            previous.map((status) =>
+              contacts.find((contact) => contact.id === status.id)
+                ? { ...status, status: 'failed', message: responseData.message || 'Unknown error' }
+                : status
             )
           );
-        } else {
-          const responseData = await response.json();
-          console.log('Batch call response:', responseData);
-
-          // Handle response - could be array of calls or single call
-          const calls = Array.isArray(responseData) ? responseData : [responseData];
-
-          calls.forEach((call, index) => {
-            const contact = contacts[index];
-            if (contact) {
-              callIds.push(call.id);
-              // Update status to ringing
-              setBatchCallStatus(prev =>
-                prev.map(s =>
-                  s.id === contact.id
-                    ? {
-                        ...s,
-                        status: 'ringing',
-                        message: `📞 Calling - Customer will hear ringing in ${expectedRingTime}s`,
-                        callId: call.id,
-                      }
-                    : s
-                )
-              );
-            }
-          });
+          continue;
         }
+
+        const calls = Array.isArray(responseData) ? responseData : [responseData];
+        calls.forEach((call, index) => {
+          const contact = contacts[index];
+          if (!contact) return;
+          callIds.push(call.id);
+          setBatchCallStatus((previous) =>
+            previous.map((status) =>
+              status.id === contact.id
+                ? {
+                    ...status,
+                    status: 'ringing',
+                    message: `📞 Calling - customer will hear ringing in ${expectedRingTime}s`,
+                    callId: call.id,
+                  }
+                : status
+            )
+          );
+        });
       }
 
-      // Start polling for call status
       if (callIds.length > 0) {
         pollCallStatus(callIds);
       }
     } catch (error) {
       console.error('Error in batch calling:', error);
-      setBatchCallStatus(prev =>
-        prev.map(s => ({ ...s, status: 'failed', message: `Error: ${error.message}` }))
+      setBatchCallStatus((previous) =>
+        previous.map((status) => ({ ...status, status: 'failed', message: `Error: ${error.message}` }))
       );
     }
 
     setSelectedContactIds([]);
   };
 
-  const pollCallStatus = async (callIds) => {
+  const pollCallStatus = (callIds) => {
     const completedCalls = new Set();
     let pollCount = 0;
-    const maxPolls = 600; // Max 10 minutes of polling (600 * 1000ms = 10 min)
+    const maxPolls = 600;
 
-    const pollInterval = setInterval(async () => {
-      pollCount++;
-
-      // Stop polling after max time or if all calls are ended
+    const interval = setInterval(async () => {
+      pollCount += 1;
       if (pollCount > maxPolls || completedCalls.size === callIds.length) {
-        clearInterval(pollInterval);
+        clearInterval(interval);
         return;
       }
 
       for (const callId of callIds) {
-        // Skip if already marked as completed
-        if (completedCalls.has(callId)) {
-          continue;
-        }
-
+        if (completedCalls.has(callId)) continue;
         try {
           const callStatus = await vapiService.getCallStatus(callId, vapiPrivateKey);
-          if (callStatus) {
-            // Map VAPI status to display status
-            let displayStatus = callStatus.status;
-            let displayMessage = '';
+          if (!callStatus) continue;
 
-            switch (callStatus.status) {
-              case 'scheduled':
-                displayMessage = '⏳ Call scheduled - waiting to start';
-                break;
-              case 'queued':
-                displayMessage = '📦 Call queued - preparing to dial';
-                break;
-              case 'ringing':
-                displayMessage = '📞 Ringing - Customer hearing dial tone';
-                break;
-              case 'in-progress':
-                displayMessage = '✓ Call connected - conversation in progress';
-                displayStatus = 'in-progress';
-                break;
-              case 'forwarding':
-                displayMessage = '↩️ Call being forwarded';
-                break;
-              case 'ended':
-                displayMessage = `✓ Call ended - ${callStatus.endedReason || 'Completed'}`;
-                displayStatus = 'completed';
-                completedCalls.add(callId); // Mark as completed to stop polling this call
-                break;
-              default:
-                displayMessage = `${callStatus.status.charAt(0).toUpperCase() + callStatus.status.slice(1)}...`;
-            }
-
-            console.log(`[${callId.substring(0, 8)}] Status: ${callStatus.status} - ${displayMessage}`);
-
-            // Update the status for this specific call
-            setBatchCallStatus(prev =>
-              prev.map(s =>
-                s.callId === callId
-                  ? {
-                      ...s,
-                      status: displayStatus,
-                      message: displayMessage,
-                    }
-                  : s
-              )
-            );
+          let displayStatus = callStatus.status;
+          let displayMessage = '';
+          switch (callStatus.status) {
+            case 'scheduled':
+              displayMessage = '⏳ Call scheduled - waiting to start';
+              break;
+            case 'queued':
+              displayMessage = '📦 Call queued - preparing to dial';
+              break;
+            case 'ringing':
+              displayMessage = '📞 Ringing - customer hearing dial tone';
+              break;
+            case 'in-progress':
+              displayMessage = '✓ Call connected - conversation in progress';
+              break;
+            case 'forwarding':
+              displayMessage = '↩️ Call being forwarded';
+              break;
+            case 'ended':
+              displayStatus = 'completed';
+              displayMessage = `✓ Call ended - ${callStatus.endedReason || 'Completed'}`;
+              completedCalls.add(callId);
+              break;
+            default:
+              displayMessage = `${callStatus.status}`;
           }
+
+          setBatchCallStatus((previous) =>
+            previous.map((status) =>
+              status.callId === callId
+                ? { ...status, status: displayStatus, message: displayMessage }
+                : status
+            )
+          );
         } catch (error) {
           console.error(`Error polling call status for ${callId}:`, error);
         }
       }
-    }, 500); // Poll every 500ms for truly real-time updates
-
-    // Cleanup interval on component unmount
-    return () => clearInterval(pollInterval);
+    }, 500);
   };
 
   const copyTranscript = () => {
+    if (!callTranscript) return;
     navigator.clipboard.writeText(callTranscript);
   };
 
   const downloadTranscript = () => {
+    if (!callTranscript) return;
     const element = document.createElement('a');
     const file = new Blob([callTranscript], { type: 'text/plain' });
     element.href = URL.createObjectURL(file);
-    element.download = `transcript_${new Date().getTime()}.txt`;
+    element.download = `transcript_${Date.now()}.txt`;
     document.body.appendChild(element);
     element.click();
     document.body.removeChild(element);
@@ -619,858 +514,339 @@ export default function Overview({
     return `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
   };
 
+  const computedTotalCalls = callHistory.length;
+  const totalDurationMinutes = Math.round(
+    callHistory.reduce((sum, call) => sum + call.duration, 0) / 60
+  );
+  const lastCall = callHistory[0];
+  const lastCallSummary = lastCall
+    ? `${lastCall.name || lastCall.phoneNumber || 'Unknown'} · ${new Date(lastCall.timestamp).toLocaleDateString()}`
+    : 'No calls yet';
+
+  const callSubtitle = selectedContact
+    ? `Calling ${selectedContact.name}`
+    : phoneNumber
+      ? `Calling ${phoneNumber}`
+      : callStatus === 'active'
+        ? 'Call in progress...'
+        : callStatus === 'connecting'
+          ? 'Connecting...'
+          : 'Enter a phone number or select a contact to begin';
+
+  const formattedCallDuration = formatDuration(callDuration);
+  const hasContacts = csvContacts.length > 0;
+  const hasTranscript = Boolean(callTranscript);
+
+  const assistantMeta = assistantDetails || selectedAssistant;
+  const assistantMetaLines = assistantMeta
+    ? [
+        assistantMeta.voiceId ? `Voice · ${assistantMeta.voiceId}` : null,
+        assistantMeta.model
+          ? `Model · ${typeof assistantMeta.model === 'string' ? assistantMeta.model : assistantMeta.model?.model || 'N/A'}`
+          : null,
+      ].filter(Boolean)
+    : [];
+  const handleAssistantChange = onAssistantChange || (() => {});
+
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
-      {!isCallActive && (
-        <>
-          {selectedAssistant && (
-            <div style={{
-              padding: '16px 20px',
-              background: 'rgba(212, 175, 55, 0.1)',
-              backdropFilter: 'blur(12px)',
-              borderRadius: '12px',
-              border: '1px solid rgba(212, 175, 55, 0.2)',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-              boxShadow: '0 4px 20px rgba(0, 0, 0, 0.2)'
-            }}>
+    <div className={styles.page}>
+      <div className={styles.content}>
+        <section className={styles.headerCard}>
+          <div className={styles.headerLayout}>
+            <div className={styles.headerCopy}>
+              <span className={styles.tag}>Voice AI Control</span>
               <div>
-                <div style={{ fontSize: '12px', color: 'rgba(255, 255, 255, 0.7)', marginBottom: '4px' }}>
-                  Active Assistant
-                </div>
-                <div style={{ fontSize: '16px', fontWeight: '600', color: '#fff' }}>
-                  {selectedAssistant.name}
-                </div>
+                <h1 className={styles.headline}>Launch a realtime agent call</h1>
+                <p className={styles.subheadline}>
+                  Orchestrate customer-ready phone conversations with the same premium polish as our landing experience.
+                  Configure an assistant, sync contacts, and go live in seconds.
+                </p>
               </div>
-              <div style={{
-                display: 'flex',
-                flexDirection: 'column',
-                alignItems: 'flex-end',
-                gap: '4px',
-              }}>
-                {selectedAssistant.voiceId && (
-                  <div style={{ fontSize: '11px', color: 'rgba(255, 255, 255, 0.6)' }}>
-                    Voice: {selectedAssistant.voiceId}
-                  </div>
-                )}
-                {selectedAssistant.model && (
-                  <div style={{ fontSize: '11px', color: 'rgba(255, 255, 255, 0.6)' }}>
-                    Model: {typeof selectedAssistant.model === 'string' ? selectedAssistant.model : selectedAssistant.model?.model || 'N/A'}
-                  </div>
-                )}
+              <div className={styles.metricsGrid}>
+                <div className={styles.metricCard}>
+                  <span className={styles.metricLabel}>Total Calls</span>
+                  <span className={styles.metricValue}>{computedTotalCalls}</span>
+                  <span className={styles.metricSubtext}>Captured in this session</span>
+                </div>
+                <div className={styles.metricCard}>
+                  <span className={styles.metricLabel}>Minutes</span>
+                  <span className={styles.metricValue}>{totalDurationMinutes}</span>
+                  <span className={styles.metricSubtext}>Aggregate call time</span>
+                </div>
+                <div className={styles.metricCard}>
+                  <span className={styles.metricLabel}>Last Call</span>
+                  <span className={styles.metricValue} style={{ fontSize: '20px' }}>{lastCallSummary}</span>
+                  <span className={styles.metricSubtext}>Visit call logs for full transcript</span>
+                </div>
               </div>
             </div>
-          )}
-          <div style={{
-            display: 'grid',
-            gridTemplateColumns: '1fr 1fr 1.2fr',
-            gap: '16px',
-            padding: '24px',
-            background: 'rgba(15, 26, 42, 0.5)',
-            backdropFilter: 'blur(12px)',
-            borderRadius: '12px',
-            border: '1px solid rgba(212, 175, 55, 0.15)',
-            boxShadow: '0 8px 32px rgba(0, 0, 0, 0.3)'
-          }}>
-
-          <div>
-            <label style={{ fontSize: '12px', color: 'rgba(212, 175, 55, 0.8)', display: 'block', marginBottom: '8px', fontWeight: '500', letterSpacing: '0.3px' }}>
-              Customer Name
-            </label>
-            <input
-              type="text"
-              value={customerName}
-              onChange={(e) => setCustomerName(e.target.value)}
-              placeholder="John Doe"
-              style={{
-                width: '100%',
-                padding: '12px 14px',
-                borderRadius: '8px',
-                border: '1px solid rgba(212, 175, 55, 0.2)',
-                background: 'rgba(212, 175, 55, 0.05)',
-                color: '#f5ede0',
-                fontSize: '14px',
-                boxSizing: 'border-box',
-                transition: 'all 0.3s ease',
-                outline: 'none',
-              }}
-              onFocus={(e) => {
-                e.target.style.border = '1px solid rgba(212, 175, 55, 0.5)';
-                e.target.style.boxShadow = '0 0 12px rgba(212, 175, 55, 0.2)';
-              }}
-              onBlur={(e) => {
-                e.target.style.border = '1px solid rgba(212, 175, 55, 0.2)';
-                e.target.style.boxShadow = 'none';
-              }}
-            />
+            <div className={styles.assistantPanel}>
+              <p className={styles.assistantLabel}>Assistant</p>
+              <AssistantSelector
+                vapiPrivateKey={vapiPrivateKey}
+                selectedAssistantId={selectedAssistant?.id}
+                onAssistantChange={handleAssistantChange}
+                assistantDetails={assistantMeta}
+              />
+              {assistantMeta ? (
+                <div className={styles.smallText}>
+                  <strong>{assistantMeta.name}</strong>
+                  {assistantMetaLines.length > 0 && (
+                    <>
+                      <br />
+                      {assistantMetaLines.join(' · ')}
+                    </>
+                  )}
+                </div>
+              ) : (
+                <div className={styles.smallText}>Choose an assistant to unlock outbound calling.</div>
+              )}
+            </div>
           </div>
-          <div>
-            <label style={{ fontSize: '12px', color: 'rgba(212, 175, 55, 0.8)', display: 'block', marginBottom: '8px', fontWeight: '500', letterSpacing: '0.3px' }}>
-              Enter Phone Number
-            </label>
-            <input
-              type="tel"
-              value={phoneNumber}
-              onChange={(e) => setPhoneNumber(e.target.value)}
-              placeholder="+1 (555) 000-0000"
-              style={{
-                width: '100%',
-                padding: '12px 14px',
-                borderRadius: '8px',
-                border: '1px solid rgba(212, 175, 55, 0.2)',
-                background: 'rgba(212, 175, 55, 0.05)',
-                color: '#f5ede0',
-                fontSize: '14px',
-                boxSizing: 'border-box',
-                transition: 'all 0.3s ease',
-                outline: 'none',
-              }}
-              onFocus={(e) => {
-                e.target.style.border = '1px solid rgba(212, 175, 55, 0.5)';
-                e.target.style.boxShadow = '0 0 12px rgba(212, 175, 55, 0.2)';
-              }}
-              onBlur={(e) => {
-                e.target.style.border = '1px solid rgba(212, 175, 55, 0.2)';
-                e.target.style.boxShadow = 'none';
-              }}
-            />
-          </div>
+        </section>
 
+        <section className={styles.card}>
+          <div className={styles.formGrid}>
+            <div className={styles.inputGroup}>
+              <label className={styles.inputLabel} htmlFor="customer-name">Customer Name</label>
+              <input
+                id="customer-name"
+                className={styles.input}
+                type="text"
+                value={customerName}
+                onChange={(event) => setCustomerName(event.target.value)}
+                placeholder="Jordan Lee"
+              />
+            </div>
+            <div className={styles.inputGroup}>
+              <label className={styles.inputLabel} htmlFor="phone-number">Customer Phone</label>
+              <input
+                id="phone-number"
+                className={styles.input}
+                type="tel"
+                value={phoneNumber}
+                onChange={(event) => setPhoneNumber(event.target.value)}
+                placeholder="+1 (555) 123-4567"
+              />
+            </div>
+            <div className={styles.uploadRow}>
+              <span className={styles.inputLabel}>CSV Contacts</span>
+              <div className={styles.buttonRow}>
+                <button type="button" className={styles.buttonPrimary} onClick={() => setShowImportModal(true)}>
+                  Upload CSV
+                </button>
+                {hasContacts && (
+                  <button type="button" className={styles.buttonGhost} onClick={clearContacts}>
+                    Clear List
+                  </button>
+                )}
+              </div>
+              <p className={styles.helperText}>Drop in a spreadsheet to preload callers and enable batch mode.</p>
+            </div>
+          </div>
+        </section>
+
+        <section className={`${styles.card} ${styles.callCard}`}>
           <div>
-            <label style={{ fontSize: '12px', color: 'rgba(212, 175, 55, 0.8)', display: 'block', marginBottom: '8px', fontWeight: '500', letterSpacing: '0.3px' }}>
-              Import Contacts (CSV)
-            </label>
+            <h2 className={styles.callTitle}>{isCallActive ? formattedCallDuration : 'Ready to Call'}</h2>
+            <p className={styles.callSubtitle}>{callSubtitle}</p>
+          </div>
+          <div className={styles.avatar}>
+            {isCallActive ? <Mic size={44} color="#050505" /> : <PhoneCall size={40} color="#050505" />}
+          </div>
+          <div className={styles.callActions}>
+            {isCallActive && (
+              <button type="button" className={styles.buttonGhost} onClick={toggleMic}>
+                {isMicEnabled ? 'Mute Mic' : 'Unmute Mic'}
+              </button>
+            )}
             <button
-              onClick={() => setShowImportModal(true)}
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                gap: '8px',
-                width: '100%',
-                padding: '12px 14px',
-                borderRadius: '8px',
-                border: '1px solid rgba(212, 175, 55, 0.3)',
-                background: 'rgba(212, 175, 55, 0.12)',
-                color: '#f4e4c1',
-                fontSize: '14px',
-                cursor: 'pointer',
-                fontWeight: '600',
-                transition: 'all 0.3s ease',
-                letterSpacing: '0.3px'
-              }}
-              onMouseEnter={(e) => {
-                e.currentTarget.style.background = 'rgba(212, 175, 55, 0.2)';
-                e.currentTarget.style.boxShadow = '0 0 15px rgba(212, 175, 55, 0.3)';
-              }}
-              onMouseLeave={(e) => {
-                e.currentTarget.style.background = 'rgba(212, 175, 55, 0.12)';
-                e.currentTarget.style.boxShadow = 'none';
-              }}
+              type="button"
+              className={styles.buttonPrimary}
+              onClick={isCallActive ? endCall : startCall}
+              disabled={
+                callStatus === 'connecting' ||
+                callStatus === 'ending' ||
+                (!phoneNumber && !selectedContact) ||
+                (!selectedAssistant && !isCallActive)
+              }
             >
-              <Upload size={16} />
-              Upload CSV
+              {isCallActive ? 'End Call' : 'Start Call'}
             </button>
           </div>
-        </div>
-        </>
-      )}
+        </section>
 
-      {csvContacts.length > 0 && !isCallActive && (
-        <div style={{
-          padding: '16px',
-          background: 'rgba(15, 21, 53, 0.5)',
-          backdropFilter: 'blur(10px)',
-          borderRadius: '12px',
-          border: '1px solid rgba(0, 217, 255, 0.2)',
-          boxShadow: '0 8px 32px rgba(31, 38, 135, 0.37)'
-        }}>
-          <div style={{
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            marginBottom: '12px',
-          }}>
-            <div style={{ fontSize: '12px', color: 'rgba(255, 255, 255, 0.7)', fontWeight: '600' }}>
-              Loaded Contacts ({csvContacts.length})
-              {selectedContactIds.length > 0 && (
-                <span style={{ marginLeft: '8px', color: '#667eea' }}>
-                  - {selectedContactIds.length} selected
-                </span>
-              )}
-            </div>
-            <div style={{ display: 'flex', gap: '8px' }}>
-              {selectedContactIds.length > 0 && (
-                <button
-                  onClick={batchCallSelectedContacts}
-                  style={{
-                    padding: '6px 12px',
-                    borderRadius: '6px',
-                    border: 'none',
-                    backgroundColor: 'rgba(16, 185, 129, 0.2)',
-                    color: '#10b981',
-                    fontSize: '12px',
-                    cursor: 'pointer',
-                    fontWeight: '500',
-                  }}
-                  title="Batch call selected contacts"
-                >
-                  Batch Call ({selectedContactIds.length})
+        {hasContacts ? (
+          <section className={`${styles.card} ${styles.contactCard}`}>
+            <div className={styles.alignEnd}>
+              <div>
+                <h3 style={{ margin: 0, fontWeight: 600 }}>Contact Library</h3>
+                <p className={styles.helperText}>Tap to auto-fill details or queue multiple contacts.</p>
+              </div>
+              <div className={styles.buttonRow}>
+                <button type="button" className={styles.buttonGhost} onClick={selectAllContacts}>
+                  {selectedContactIds.length === csvContacts.length ? 'Clear Selection' : 'Select All'}
                 </button>
-              )}
-              <button
-                onClick={selectAllContacts}
-                style={{
-                  padding: '6px 12px',
-                  borderRadius: '6px',
-                  border: '1px solid rgba(102, 126, 234, 0.5)',
-                  backgroundColor: selectedContactIds.length === csvContacts.length ? 'rgba(102, 126, 234, 0.2)' : 'transparent',
-                  color: '#667eea',
-                  fontSize: '12px',
-                  cursor: 'pointer',
-                  fontWeight: '500',
-                }}
-                title="Select all contacts"
-              >
-                {selectedContactIds.length === csvContacts.length ? 'Deselect All' : 'Select All'}
-              </button>
-              <button
-                onClick={clearContacts}
-                style={{
-                  padding: '6px 12px',
-                  borderRadius: '6px',
-                  border: 'none',
-                  backgroundColor: 'rgba(239, 68, 68, 0.2)',
-                  color: '#fca5a5',
-                  fontSize: '12px',
-                  cursor: 'pointer',
-                  fontWeight: '500',
-                }}
-                title="Clear all contacts"
-              >
-                Clear
-              </button>
+                {selectedContactIds.length > 0 && (
+                  <button
+                    type="button"
+                    className={styles.buttonPrimary}
+                    onClick={batchCallSelectedContacts}
+                    disabled={!selectedAssistant}
+                  >
+                    Launch {selectedContactIds.length} Calls
+                  </button>
+                )}
+              </div>
             </div>
-          </div>
-          <div style={{
-            overflowX: 'auto',
-            borderRadius: '8px',
-            border: '1px solid rgba(255, 255, 255, 0.1)',
-          }}>
-            <table style={{
-              width: '100%',
-              borderCollapse: 'collapse',
-              fontSize: '13px',
-            }}>
-              <thead>
-                <tr style={{ backgroundColor: 'rgba(0, 0, 0, 0.2)' }}>
-                  <th style={{
-                    padding: '10px 12px',
-                    textAlign: 'center',
-                    color: 'rgba(255, 255, 255, 0.8)',
-                    fontWeight: '600',
-                    borderBottom: '1px solid rgba(255, 255, 255, 0.1)',
-                    width: '50px',
-                  }}>
+
+            <div className={styles.contactList}>
+              {csvContacts.map((contact) => {
+                const isActive = selectedContact?.id === contact.id;
+                const isChecked = selectedContactIds.includes(contact.id);
+                return (
+                  <div
+                    key={contact.id}
+                    className={`${styles.contactRow} ${isActive ? styles.contactRowActive : ''}`}
+                    onClick={() => setSelectedContact(contact)}
+                  >
                     <input
                       type="checkbox"
-                      checked={selectedContactIds.length === csvContacts.length && csvContacts.length > 0}
-                      onChange={selectAllContacts}
-                      style={{ cursor: 'pointer', width: '16px', height: '16px' }}
+                      className={styles.checkbox}
+                      checked={isChecked}
+                      onChange={() => toggleContactSelection(contact.id)}
+                      onClick={(event) => event.stopPropagation()}
                     />
-                  </th>
-                  <th style={{
-                    padding: '10px 12px',
-                    textAlign: 'left',
-                    color: 'rgba(255, 255, 255, 0.8)',
-                    fontWeight: '600',
-                    borderBottom: '1px solid rgba(255, 255, 255, 0.1)',
-                  }}>Name</th>
-                  <th style={{
-                    padding: '10px 12px',
-                    textAlign: 'left',
-                    color: 'rgba(255, 255, 255, 0.8)',
-                    fontWeight: '600',
-                    borderBottom: '1px solid rgba(255, 255, 255, 0.1)',
-                  }}>Phone Number</th>
-                  <th style={{
-                    padding: '10px 12px',
-                    textAlign: 'left',
-                    color: 'rgba(255, 255, 255, 0.8)',
-                    fontWeight: '600',
-                    borderBottom: '1px solid rgba(255, 255, 255, 0.1)',
-                  }}>Assistant</th>
-                  <th style={{
-                    padding: '10px 12px',
-                    textAlign: 'center',
-                    color: 'rgba(255, 255, 255, 0.8)',
-                    fontWeight: '600',
-                    borderBottom: '1px solid rgba(255, 255, 255, 0.1)',
-                    width: '80px',
-                  }}>Action</th>
-                </tr>
-              </thead>
-              <tbody>
-                {csvContacts.map((contact) => (
-                  <tr
-                    key={contact.id}
-                    style={{
-                      backgroundColor: selectedContactIds.includes(contact.id) ? 'rgba(102, 126, 234, 0.15)' : 'transparent',
-                      borderBottom: '1px solid rgba(255, 255, 255, 0.05)',
-                    }}
-                  >
-                    <td style={{
-                      padding: '10px 12px',
-                      textAlign: 'center',
-                    }}>
-                      <input
-                        type="checkbox"
-                        checked={selectedContactIds.includes(contact.id)}
-                        onChange={() => toggleContactSelection(contact.id)}
-                        style={{ cursor: 'pointer', width: '16px', height: '16px' }}
-                      />
-                    </td>
-                    <td style={{
-                      padding: '10px 12px',
-                      color: '#fff',
-                      fontWeight: '400',
-                    }}>
-                      {contact.name}
-                    </td>
-                    <td style={{
-                      padding: '10px 12px',
-                      color: selectedContact?.id === contact.id ? '#10b981' : 'rgba(255, 255, 255, 0.8)',
-                      fontFamily: 'monospace',
-                      fontWeight: selectedContact?.id === contact.id ? '600' : '400',
-                    }}>
-                      {contact.phoneNumber}
-                    </td>
-                    <td style={{
-                      padding: '8px 12px',
-                      color: selectedContact?.id === contact.id ? '#10b981' : 'rgba(255, 255, 255, 0.8)',
-                      fontWeight: selectedContact?.id === contact.id ? '600' : '400',
-                    }}>
+                    <div>
+                      <div className={styles.contactName}>{contact.name}</div>
+                      <div className={styles.contactPhone}>{contact.phoneNumber}</div>
+                    </div>
+                    <div className={styles.buttonRow}>
                       <select
+                        className={styles.assistantSelect}
                         value={contact.assignedAssistant?.id || ''}
-                        onChange={(e) => {
-                          const assistantId = e.target.value;
-                          const assistant = availableAssistants.find(a => a.id === assistantId) || null;
+                        onChange={(event) => {
+                          event.stopPropagation();
+                          const assistantId = event.target.value;
+                          const assistant = availableAssistants.find((item) => item.id === assistantId) || null;
                           updateContactAssistant(contact.id, assistant);
                         }}
-                        style={{
-                          padding: '6px 8px',
-                          borderRadius: '4px',
-                          border: '1px solid rgba(255, 255, 255, 0.2)',
-                          backgroundColor: 'rgba(255, 255, 255, 0.08)',
-                          color: '#fff',
-                          fontSize: '12px',
-                          cursor: 'pointer',
-                          fontFamily: 'inherit',
-                          minWidth: '120px',
-                        }}
                       >
+                        <option value="">Default ({selectedAssistant?.name || 'Primary'})</option>
                         {availableAssistants.map((assistant) => (
                           <option key={assistant.id} value={assistant.id}>
                             {assistant.name}
                           </option>
                         ))}
                       </select>
-                    </td>
-                    <td style={{ padding: '10px 12px', textAlign: 'center' }}>
                       <button
-                        onClick={() => openEditModal(contact)}
-                        style={{
-                          padding: '4px 10px',
-                          borderRadius: '4px',
-                          border: '1px solid rgba(255, 255, 255, 0.2)',
-                          backgroundColor: 'rgba(255, 255, 255, 0.08)',
-                          color: 'rgba(255, 255, 255, 0.7)',
-                          fontSize: '11px',
-                          cursor: 'pointer',
-                          fontWeight: '400',
+                        type="button"
+                        className={styles.buttonGhost}
+                        onClick={(event) => {
+                          event.stopPropagation();
+                          openEditModal(contact);
                         }}
-                        title="Edit contact details"
                       >
                         Edit
                       </button>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </div>
-      )}
-
-      {csvContacts.length === 0 && (
-        <div style={{
-          display: 'flex',
-          flexDirection: 'column',
-          alignItems: 'center',
-          gap: '16px',
-          padding: '20px',
-          background: 'rgba(15, 21, 53, 0.5)',
-          backdropFilter: 'blur(10px)',
-          borderRadius: '12px',
-          border: '1px solid rgba(217, 70, 239, 0.2)',
-          boxShadow: '0 8px 32px rgba(31, 38, 135, 0.37)'
-        }}>
-          <div style={{ textAlign: 'center' }}>
-            <div style={{
-              fontSize: '32px',
-              fontWeight: '700',
-              marginBottom: '8px',
-              color: isCallActive ? '#10b981' : '#fff',
-            }}>
-              {isCallActive ? formatDuration(callDuration) : 'Ready to Call'}
-            </div>
-            <div style={{
-              fontSize: '14px',
-              color: 'rgba(255, 255, 255, 0.7)',
-            }}>
-              {selectedContact ? `Calling: ${selectedContact.name}` : phoneNumber ? `Calling: ${phoneNumber}` : callStatus === 'active' ? 'Call in progress...' : callStatus === 'connecting' ? 'Connecting...' : 'Enter a phone number to start'}
-            </div>
-          </div>
-
-          <div style={{
-            display: 'flex',
-            gap: '16px',
-            alignItems: 'center',
-          }}>
-            {isCallActive && (
-              <button
-                onClick={toggleMic}
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  width: '48px',
-                  height: '48px',
-                  borderRadius: '50%',
-                  border: 'none',
-                  backgroundColor: isMicEnabled ? 'rgba(59, 130, 246, 0.2)' : 'rgba(239, 68, 68, 0.2)',
-                  color: isMicEnabled ? '#3b82f6' : '#ef4444',
-                  cursor: 'pointer',
-                }}
-                title={isMicEnabled ? 'Mute' : 'Unmute'}
-              >
-                {isMicEnabled ? <Mic size={24} /> : <MicOff size={24} />}
-              </button>
-            )}
-
-            <button
-              onClick={isCallActive ? endCall : startCall}
-              disabled={callStatus === 'connecting' || callStatus === 'ending' || (!phoneNumber && !selectedContact) || (!selectedAssistant && !isCallActive)}
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                width: '60px',
-                height: '60px',
-                borderRadius: '50%',
-                border: 'none',
-                background: isCallActive ? 'linear-gradient(135deg, #d4a5a5, #8b5a5a)' : 'linear-gradient(135deg, #d4af37, #f4e4c1)',
-                color: '#fff',
-                cursor: (callStatus === 'connecting' || callStatus === 'ending' || (!phoneNumber && !selectedContact) || (!selectedAssistant && !isCallActive)) ? 'not-allowed' : 'pointer',
-                opacity: (callStatus === 'connecting' || callStatus === 'ending' || (!phoneNumber && !selectedContact) || (!selectedAssistant && !isCallActive)) ? 0.6 : 1,
-                boxShadow: isCallActive ? '0 0 25px rgba(197, 113, 113, 0.5)' : '0 0 25px rgba(212, 175, 55, 0.5)',
-                fontWeight: '600',
-                transition: 'all 0.3s ease',
-              }}
-              onMouseEnter={(e) => {
-                e.currentTarget.style.transform = 'scale(1.1)';
-              }}
-              onMouseLeave={(e) => {
-                e.currentTarget.style.transform = 'scale(1)';
-              }}
-              title={isCallActive ? 'End Call' : 'Start Call'}
-            >
-              {isCallActive ? <PhoneOff size={28} /> : <Phone size={28} />}
-            </button>
-          </div>
-        </div>
-      )}
-
-      {showTranscript && callTranscript && (
-        <div style={{
-          padding: '20px',
-          backgroundColor: 'rgba(255, 255, 255, 0.05)',
-          borderRadius: '12px',
-          border: '1px solid rgba(255, 255, 255, 0.1)',
-        }}>
-          <div style={{
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            marginBottom: '12px',
-          }}>
-            <h4 style={{ margin: 0, fontSize: '14px', fontWeight: '600', color: '#fff' }}>Call Transcript</h4>
-            <div style={{ display: 'flex', gap: '8px' }}>
-              <button
-                onClick={copyTranscript}
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '6px',
-                  padding: '6px 10px',
-                  borderRadius: '6px',
-                  border: 'none',
-                  backgroundColor: 'rgba(59, 130, 246, 0.2)',
-                  color: '#3b82f6',
-                  fontSize: '12px',
-                  cursor: 'pointer',
-                }}
-                title="Copy to clipboard"
-              >
-                <Copy size={14} />
-                Copy
-              </button>
-              <button
-                onClick={downloadTranscript}
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '6px',
-                  padding: '6px 10px',
-                  borderRadius: '6px',
-                  border: 'none',
-                  backgroundColor: 'rgba(34, 197, 94, 0.2)',
-                  color: '#22c55e',
-                  fontSize: '12px',
-                  cursor: 'pointer',
-                }}
-                title="Download as text file"
-              >
-                <Download size={14} />
-                Download
-              </button>
-            </div>
-          </div>
-          <div style={{
-            backgroundColor: 'rgba(0, 0, 0, 0.2)',
-            padding: '12px',
-            borderRadius: '8px',
-            color: 'rgba(255, 255, 255, 0.9)',
-            fontSize: '13px',
-            lineHeight: '1.6',
-            maxHeight: '300px',
-            overflowY: 'auto',
-            fontFamily: 'monospace',
-            whiteSpace: 'pre-wrap',
-            wordBreak: 'break-word',
-          }}>
-            {callTranscript || 'No transcript available'}
-          </div>
-        </div>
-      )}
-
-      {showImportModal && (
-        <div style={{
-          position: 'fixed',
-          top: 0,
-          left: 0,
-          right: 0,
-          bottom: 0,
-          backgroundColor: 'rgba(0, 0, 0, 0.7)',
-          backdropFilter: 'blur(4px)',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          zIndex: 1000,
-        }}>
-          <div style={{
-            background: 'rgba(15, 21, 53, 0.8)',
-            backdropFilter: 'blur(10px)',
-            borderRadius: '12px',
-            border: '1px solid rgba(0, 217, 255, 0.3)',
-            padding: '24px',
-            maxWidth: '600px',
-            width: '90%',
-            maxHeight: '80vh',
-            overflowY: 'auto',
-            boxShadow: '0 20px 60px rgba(0, 217, 255, 0.3)',
-          }}>
-            <div style={{
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-              marginBottom: '20px',
-            }}>
-              <h3 style={{ margin: 0, fontSize: '18px', fontWeight: '600', color: '#fff' }}>
-                Import Contacts from CSV
-              </h3>
-              <button
-                onClick={() => setShowImportModal(false)}
-                style={{
-                  background: 'none',
-                  border: 'none',
-                  color: 'rgba(255, 255, 255, 0.6)',
-                  fontSize: '24px',
-                  cursor: 'pointer',
-                  padding: 0,
-                  width: '24px',
-                  height: '24px',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                }}
-              >
-                ✕
-              </button>
-            </div>
-
-            <div style={{ marginBottom: '20px' }}>
-              <h4 style={{ margin: '0 0 12px 0', fontSize: '14px', fontWeight: '600', color: 'rgba(255, 255, 255, 0.9)' }}>
-                CSV Format Template
-              </h4>
-              <div style={{
-                backgroundColor: 'rgba(0, 0, 0, 0.3)',
-                padding: '12px',
-                borderRadius: '8px',
-                border: '1px solid rgba(255, 255, 255, 0.1)',
-                fontFamily: 'monospace',
-                fontSize: '12px',
-                color: 'rgba(255, 255, 255, 0.8)',
-                overflowX: 'auto',
-              }}>
-                <div>name,phone</div>
-                <div style={{ color: 'rgba(255, 255, 255, 0.5)' }}>John Smith,+1-202-555-0173</div>
-                <div style={{ color: 'rgba(255, 255, 255, 0.5)' }}>Sarah Johnson,+1-202-555-0174</div>
-                <div style={{ color: 'rgba(255, 255, 255, 0.5)' }}>Michael Brown,+1-202-555-0175</div>
-              </div>
-            </div>
-
-            <div style={{ marginBottom: '20px' }}>
-              <h4 style={{ margin: '0 0 12px 0', fontSize: '14px', fontWeight: '600', color: 'rgba(255, 255, 255, 0.9)' }}>
-                Instructions
-              </h4>
-              <ul style={{
-                margin: 0,
-                paddingLeft: '20px',
-                color: 'rgba(255, 255, 255, 0.7)',
-                fontSize: '13px',
-                lineHeight: '1.6',
-              }}>
-                <li>First row must contain headers: <code style={{ backgroundColor: 'rgba(0, 0, 0, 0.2)', padding: '2px 6px', borderRadius: '3px' }}>name,phone</code></li>
-                <li>Each subsequent row should contain a contact name and phone number</li>
-                <li>Phone numbers should be in E.164 format (e.g., +1-202-555-0173) or will be auto-formatted</li>
-                <li>Save the file as CSV format (.csv)</li>
-              </ul>
-            </div>
-
-            <div style={{
-              display: 'flex',
-              gap: '12px',
-              justifyContent: 'flex-end',
-            }}>
-              <button
-                onClick={() => setShowImportModal(false)}
-                style={{
-                  padding: '10px 16px',
-                  borderRadius: '8px',
-                  border: '1px solid rgba(255, 255, 255, 0.2)',
-                  backgroundColor: 'rgba(255, 255, 255, 0.05)',
-                  color: 'rgba(255, 255, 255, 0.8)',
-                  fontSize: '14px',
-                  cursor: 'pointer',
-                  fontWeight: '500',
-                }}
-              >
-                Cancel
-              </button>
-              <label
-                htmlFor="csv-upload-modal"
-                style={{
-                  padding: '10px 16px',
-                  borderRadius: '8px',
-                  border: 'none',
-                  backgroundColor: '#667eea',
-                  color: '#fff',
-                  fontSize: '14px',
-                  cursor: 'pointer',
-                  fontWeight: '500',
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '8px',
-                }}
-              >
-                <Upload size={16} />
-                Choose File & Import
-              </label>
-              <input
-                type="file"
-                accept=".csv"
-                onChange={(e) => {
-                  handleCSVUpload(e);
-                  setShowImportModal(false);
-                }}
-                style={{ display: 'none' }}
-                id="csv-upload-modal"
-              />
-            </div>
-          </div>
-        </div>
-      )}
-
-      {showBatchCallStatus && (
-        <div style={{
-          position: 'fixed',
-          top: 0,
-          left: 0,
-          right: 0,
-          bottom: 0,
-          backgroundColor: 'rgba(0, 0, 0, 0.5)',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          zIndex: 1001,
-        }}>
-          <div style={{
-            backgroundColor: '#1a202c',
-            borderRadius: '12px',
-            border: '1px solid rgba(255, 255, 255, 0.1)',
-            padding: '24px',
-            maxWidth: '600px',
-            width: '90%',
-            maxHeight: '80vh',
-            overflowY: 'auto',
-            boxShadow: '0 20px 25px -5px rgba(0, 0, 0, 0.3)',
-          }}>
-            <div style={{
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-              marginBottom: '20px',
-            }}>
-              <h3 style={{ margin: 0, fontSize: '18px', fontWeight: '600', color: '#fff' }}>
-                Batch Call Status
-              </h3>
-              <button
-                onClick={() => setShowBatchCallStatus(false)}
-                style={{
-                  background: 'none',
-                  border: 'none',
-                  color: 'rgba(255, 255, 255, 0.6)',
-                  fontSize: '24px',
-                  cursor: 'pointer',
-                  padding: 0,
-                  width: '24px',
-                  height: '24px',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                }}
-              >
-                ✕
-              </button>
-            </div>
-
-            <div style={{
-              marginBottom: '16px',
-              padding: '12px',
-              backgroundColor: 'rgba(102, 126, 234, 0.1)',
-              borderRadius: '8px',
-              borderLeft: '4px solid #667eea',
-            }}>
-              <div style={{ fontSize: '12px', color: 'rgba(255, 255, 255, 0.7)' }}>
-                Expected Ring Time: <strong>{expectedRingTime} seconds</strong>
-              </div>
-              <div style={{ fontSize: '11px', color: 'rgba(255, 255, 255, 0.5)', marginTop: '4px' }}>
-                Customers will hear ringing {expectedRingTime} seconds after call initiation
-              </div>
-            </div>
-
-            <div style={{
-              display: 'flex',
-              flexDirection: 'column',
-              gap: '8px',
-            }}>
-              {batchCallStatus.map((status) => (
-                <div
-                  key={status.id}
-                  style={{
-                    padding: '12px',
-                    borderRadius: '8px',
-                    backgroundColor:
-                      status.status === 'pending'
-                        ? 'rgba(255, 255, 255, 0.05)'
-                        : status.status === 'calling'
-                        ? 'rgba(59, 130, 246, 0.15)'
-                        : status.status === 'completed'
-                        ? 'rgba(16, 185, 129, 0.15)'
-                        : 'rgba(239, 68, 68, 0.15)',
-                    border:
-                      status.status === 'pending'
-                        ? '1px solid rgba(255, 255, 255, 0.1)'
-                        : status.status === 'calling'
-                        ? '1px solid rgba(59, 130, 246, 0.3)'
-                        : status.status === 'completed'
-                        ? '1px solid rgba(16, 185, 129, 0.3)'
-                        : '1px solid rgba(239, 68, 68, 0.3)',
-                  }}>
-                  <div style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'space-between',
-                  }}>
-                    <div>
-                      <div style={{
-                        fontSize: '13px',
-                        fontWeight: '500',
-                        color:
-                          status.status === 'pending'
-                            ? 'rgba(255, 255, 255, 0.8)'
-                            : status.status === 'calling'
-                            ? '#3b82f6'
-                            : status.status === 'completed'
-                            ? '#10b981'
-                            : '#ef4444',
-                      }}>
-                        {status.name}
-                      </div>
-                      <div style={{
-                        fontSize: '11px',
-                        color: 'rgba(255, 255, 255, 0.6)',
-                        marginTop: '4px',
-                      }}>
-                        {status.message}
-                      </div>
-                    </div>
-                    <div style={{
-                      fontSize: '18px',
-                      marginLeft: '12px',
-                    }}>
-                      {status.status === 'pending' && '⏳'}
-                      {status.status === 'calling' && '📞'}
-                      {status.status === 'completed' && '✓'}
-                      {status.status === 'failed' && '✕'}
                     </div>
                   </div>
-                </div>
-              ))}
+                );
+              })}
             </div>
 
-            <div style={{
-              marginTop: '20px',
-              display: 'flex',
-              gap: '12px',
-              justifyContent: 'flex-end',
-            }}>
-              <button
-                onClick={() => setShowBatchCallStatus(false)}
-                style={{
-                  padding: '10px 16px',
-                  borderRadius: '8px',
-                  border: 'none',
-                  backgroundColor: '#667eea',
-                  color: '#fff',
-                  fontSize: '14px',
-                  cursor: 'pointer',
-                  fontWeight: '500',
-                }}
-              >
-                Close
+            <span className={styles.helperText}>
+              {selectedContact
+                ? `Auto-fill ready: ${selectedContact.name}`
+                : 'Select a contact to set them as the active caller.'}
+            </span>
+          </section>
+        ) : (
+          <section className={`${styles.card} ${styles.contactCard}`}>
+            <h3 style={{ margin: 0, fontWeight: 600 }}>No contacts yet</h3>
+            <p className={styles.helperText}>
+              Upload a CSV to preload customer numbers, assign assistants, and launch batch calls in a single click.
+            </p>
+            <button type="button" className={styles.buttonPrimary} onClick={() => setShowImportModal(true)}>
+              Upload CSV
+            </button>
+          </section>
+        )}
+
+        {showBatchCallStatus && batchCallStatus.length > 0 && (
+          <section className={styles.batchCard}>
+            <div className={styles.alignEnd}>
+              <h3 style={{ margin: 0, fontWeight: 600 }}>Batch Call Progress</h3>
+              <button type="button" className={styles.buttonGhost} onClick={() => setShowBatchCallStatus(false)}>
+                Hide
+              </button>
+            </div>
+            {batchCallStatus.map((status) => (
+              <div key={status.id} className={styles.batchRow}>
+                <div className={styles.alignEnd}>
+                  <span className={styles.contactName}>{status.name}</span>
+                  <span className={styles.smallText} style={{ letterSpacing: '0.3em', textTransform: 'uppercase' }}>
+                    {status.status}
+                  </span>
+                </div>
+                <p className={styles.smallText}>{status.message}</p>
+              </div>
+            ))}
+          </section>
+        )}
+
+        {hasTranscript && (
+          <section className={styles.transcriptCard}>
+            <div className={styles.alignEnd}>
+              <div>
+                <h3 style={{ margin: 0, fontWeight: 600 }}>Call Transcript</h3>
+                <p className={styles.smallText}>
+                  {customerName || selectedContact?.name || 'Unknown'} · {formattedCallDuration}
+                </p>
+              </div>
+              <div className={styles.buttonRow}>
+                <button type="button" className={styles.buttonGhost} onClick={copyTranscript}>
+                  <Copy size={14} /> Copy
+                </button>
+                <button type="button" className={styles.buttonGhost} onClick={downloadTranscript}>
+                  <Download size={14} /> Download
+                </button>
+              </div>
+            </div>
+            <div className={styles.transcriptBody}>{callTranscript}</div>
+          </section>
+        )}
+      </div>
+
+      {showImportModal && (
+        <div className={styles.modalOverlay}>
+          <div className={styles.modalCard}>
+            <div className={styles.modalHeader}>
+              <h3 className={styles.modalTitle}>Import Contacts from CSV</h3>
+              <button type="button" className={styles.modalClose} onClick={() => setShowImportModal(false)}>
+                ×
+              </button>
+            </div>
+            <p className={styles.smallText}>
+              Format your file as <code>name,phone</code>. Each row preloads into your contact library.
+            </p>
+            <div className={styles.transcriptBody} style={{ maxHeight: 160 }}>
+              name,phone
+              {'\n'}Jordan,+1-202-555-0173
+              {'\n'}Casey,+1-202-555-0174
+            </div>
+            <input
+              type="file"
+              accept=".csv"
+              className={styles.fileInput}
+              onChange={(event) => {
+                handleCSVUpload(event);
+                setShowImportModal(false);
+              }}
+            />
+            <div className={styles.modalFooter}>
+              <button type="button" className={styles.buttonGhost} onClick={() => setShowImportModal(false)}>
+                Cancel
               </button>
             </div>
           </div>
@@ -1478,148 +854,38 @@ export default function Overview({
       )}
 
       {showEditModal && (
-        <div style={{
-          position: 'fixed',
-          top: 0,
-          left: 0,
-          right: 0,
-          bottom: 0,
-          backgroundColor: 'rgba(0, 0, 0, 0.5)',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          zIndex: 1000,
-        }}>
-          <div style={{
-            backgroundColor: '#1a202c',
-            borderRadius: '12px',
-            border: '1px solid rgba(255, 255, 255, 0.1)',
-            padding: '24px',
-            maxWidth: '500px',
-            width: '90%',
-            boxShadow: '0 20px 25px -5px rgba(0, 0, 0, 0.3)',
-          }}>
-            <div style={{
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-              marginBottom: '20px',
-            }}>
-              <h3 style={{ margin: 0, fontSize: '18px', fontWeight: '600', color: '#fff' }}>
-                Edit Contact
-              </h3>
-              <button
-                onClick={() => setShowEditModal(false)}
-                style={{
-                  background: 'none',
-                  border: 'none',
-                  color: 'rgba(255, 255, 255, 0.6)',
-                  fontSize: '24px',
-                  cursor: 'pointer',
-                  padding: 0,
-                  width: '24px',
-                  height: '24px',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                }}
-              >
-                ✕
+        <div className={styles.modalOverlay}>
+          <div className={styles.modalCard}>
+            <div className={styles.modalHeader}>
+              <h3 className={styles.modalTitle}>Edit Contact</h3>
+              <button type="button" className={styles.modalClose} onClick={() => setShowEditModal(false)}>
+                ×
               </button>
             </div>
-
-            <div style={{ marginBottom: '16px' }}>
-              <label style={{
-                display: 'block',
-                fontSize: '12px',
-                color: 'rgba(255, 255, 255, 0.7)',
-                marginBottom: '8px',
-                fontWeight: '500',
-              }}>
-                Contact Name
-              </label>
+            <div className={styles.inputGroup}>
+              <label className={styles.inputLabel} htmlFor="edit-name">Name</label>
               <input
-                type="text"
+                id="edit-name"
+                className={styles.input}
                 value={editName}
-                onChange={(e) => setEditName(e.target.value)}
-                style={{
-                  width: '100%',
-                  padding: '10px 12px',
-                  borderRadius: '8px',
-                  border: '1px solid rgba(255, 255, 255, 0.2)',
-                  backgroundColor: 'rgba(255, 255, 255, 0.08)',
-                  color: '#fff',
-                  fontSize: '14px',
-                  boxSizing: 'border-box',
-                  fontFamily: 'inherit',
-                }}
-                placeholder="Enter name"
+                onChange={(event) => setEditName(event.target.value)}
               />
             </div>
-
-            <div style={{ marginBottom: '20px' }}>
-              <label style={{
-                display: 'block',
-                fontSize: '12px',
-                color: 'rgba(255, 255, 255, 0.7)',
-                marginBottom: '8px',
-                fontWeight: '500',
-              }}>
-                Phone Number
-              </label>
+            <div className={styles.inputGroup}>
+              <label className={styles.inputLabel} htmlFor="edit-phone">Phone</label>
               <input
-                type="tel"
+                id="edit-phone"
+                className={styles.input}
                 value={editPhone}
-                onChange={(e) => setEditPhone(e.target.value)}
-                style={{
-                  width: '100%',
-                  padding: '10px 12px',
-                  borderRadius: '8px',
-                  border: '1px solid rgba(255, 255, 255, 0.2)',
-                  backgroundColor: 'rgba(255, 255, 255, 0.08)',
-                  color: '#fff',
-                  fontSize: '14px',
-                  boxSizing: 'border-box',
-                  fontFamily: 'inherit',
-                }}
-                placeholder="Enter phone number"
+                onChange={(event) => setEditPhone(event.target.value)}
               />
             </div>
-
-            <div style={{
-              display: 'flex',
-              gap: '12px',
-              justifyContent: 'flex-end',
-            }}>
-              <button
-                onClick={() => setShowEditModal(false)}
-                style={{
-                  padding: '10px 16px',
-                  borderRadius: '8px',
-                  border: '1px solid rgba(255, 255, 255, 0.2)',
-                  backgroundColor: 'rgba(255, 255, 255, 0.05)',
-                  color: 'rgba(255, 255, 255, 0.8)',
-                  fontSize: '14px',
-                  cursor: 'pointer',
-                  fontWeight: '500',
-                }}
-              >
+            <div className={styles.modalFooter}>
+              <button type="button" className={styles.buttonGhost} onClick={() => setShowEditModal(false)}>
                 Cancel
               </button>
-              <button
-                onClick={saveEditedContact}
-                style={{
-                  padding: '10px 16px',
-                  borderRadius: '8px',
-                  border: 'none',
-                  backgroundColor: '#667eea',
-                  color: '#fff',
-                  fontSize: '14px',
-                  cursor: 'pointer',
-                  fontWeight: '500',
-                }}
-              >
-                Save Changes
+              <button type="button" className={styles.buttonPrimary} onClick={saveEditedContact}>
+                Save Contact
               </button>
             </div>
           </div>

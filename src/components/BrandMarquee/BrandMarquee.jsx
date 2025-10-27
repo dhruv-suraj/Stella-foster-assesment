@@ -1,7 +1,7 @@
 import useReveal from '../../hooks/useReveal';
 import styles from './BrandMarquee.module.css';
 
-const brands = ['Amplitude', 'Anthropic', 'Notion', 'Circle', 'Coda', 'Cultura', 'Linear', 'Intercom', 'Rippling', 'Loom'];
+const brands = [];
 
 export default function BrandMarquee() {
   const [ref, isVisible] = useReveal();

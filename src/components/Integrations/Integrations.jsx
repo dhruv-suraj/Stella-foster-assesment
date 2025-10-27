@@ -20,7 +20,7 @@ export default function Integrations() {
           <span className={styles.sectionLabel}>CONNECT ANYWHERE</span>
           <h2>Seamlessly integrate with your existing systems</h2>
           <p>
-            Fin Voice connects to your stack in hours. Drop-in connectors sync knowledge bases, CRM records, and workflows so
+            Voice Ai connects to your stack in hours. Drop-in connectors sync knowledge bases, CRM records, and workflows so
             every call ends with the right action. Use our composable APIs to create bespoke experiences.
           </p>
           <div className={styles.actions}>

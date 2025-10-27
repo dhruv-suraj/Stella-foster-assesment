@@ -47,7 +47,7 @@ export default function Footer() {
       </div>
       <div className={styles.bottomBar}>
         <div className={`container ${styles.bottomContent}`}>
-          <span>© {new Date().getFullYear()} Fin Technologies Inc.</span>
+          <span>© {new Date().getFullYear()} Voice Ai Technologies Inc.</span>
           <div className={styles.bottomLinks}>
             <a href="#">Privacy</a>
             <a href="#">Terms</a>

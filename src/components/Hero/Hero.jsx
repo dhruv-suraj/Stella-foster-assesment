@@ -13,7 +13,7 @@ const stats = [
   { label: 'Speed to Response', value: '0.4s' },
 ];
 
-export default function Hero() {
+export default function Hero({ onDemoClick }) {
   const [heroRef, isHeroVisible] = useReveal();
   const [statsRef, areStatsVisible] = useReveal();
 
@@ -21,19 +21,23 @@ export default function Hero() {
     <section id="top" className={`${styles.hero} background-grid`} ref={heroRef}>
       <div className={`container ${styles.heroInner}`}>
         <div className={`${styles.copy} fade-in-up ${isHeroVisible ? 'is-visible' : ''}`}>
-          <span className={styles.tag}>INTRODUCING FIN VOICE</span>
+          <span className={styles.tag}>INTRODUCING VOICE AI</span>
           <h1>The #1 AI Agent for all customer service—now on the phone</h1>
           <p>
-            Fin Voice delivers the warmth of a top-performing agent with the throughput of automation. Route calls instantly,
+            Voice Ai delivers the warmth of a top-performing agent with the throughput of automation. Route calls instantly,
             remove IVR frustration, and deliver accurate resolutions in seconds.
           </p>
           <div className={styles.actions}>
             <a href="#contact" className={`button button-primary ${styles.primaryCta}`}>
               Contact Sales
             </a>
-            <a href="#demo" className={`button button-ghost ${styles.secondaryCta}`}>
+            <button
+              onClick={onDemoClick}
+              className={`button button-ghost ${styles.secondaryCta}`}
+              style={{ border: 'none', background: 'none', cursor: 'pointer', padding: 0 }}
+            >
               View Demo
-            </a>
+            </button>
           </div>
           <ul className={`${styles.highlights} staggered-children-reveal ${isHeroVisible ? 'is-visible' : ''}`}>
             {highlights.map((item) => (
@@ -45,9 +49,9 @@ export default function Hero() {
         <div className={`${styles.visual} fade-in-up ${isHeroVisible ? 'is-visible' : ''}`}>
           <div className={styles.deviceFrame}>
             <div className={styles.deviceGlow}></div>
-            <div className={styles.deviceTop}>Incoming Call · Fin Voice Support</div>
+            <div className={styles.deviceTop}>Incoming Call · Voice Ai Support</div>
             <div className={styles.deviceScreen}>
-              <div className={styles.callAction}>Resolve issue with Fin Voice</div>
+              <div className={styles.callAction}>Resolve issue with Voice Ai</div>
               <div className={styles.waveform}>
                 <span></span>
                 <span></span>

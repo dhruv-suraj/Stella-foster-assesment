@@ -17,23 +17,17 @@ export default function Metrics({ callHistory }) {
   };
 
   const MetricCard = ({ title, value, unit, change, icon: Icon }) => (
-    <div style={{
-      backgroundColor: '#ffffff',
-      border: '1px solid #e2e8f0',
-      borderRadius: '12px',
-      padding: '20px',
-      boxShadow: '0 4px 12px rgba(102, 126, 234, 0.1)',
-    }}>
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '12px' }}>
-        <p style={{ color: '#718096', fontSize: '13px', margin: 0 }}>{title}</p>
-        {Icon && <Icon size={20} color="#667eea" />}
+    <div className="rounded-container border border-border-default bg-background-secondary/50 p-5 shadow-fin-soft">
+      <div className="mb-3 flex items-center justify-between">
+        <p className="m-0 text-xs text-text-secondary">{title}</p>
+        {Icon && <Icon size={20} className="text-accent-primary" />}
       </div>
-      <div style={{ display: 'flex', alignItems: 'baseline', gap: '6px', marginBottom: '12px' }}>
-        <span style={{ fontSize: '28px', fontWeight: '700', color: '#667eea' }}>{value}</span>
-        {unit && <span style={{ color: '#a0aec0', fontSize: '12px' }}>{unit}</span>}
+      <div className="mb-3 flex items-baseline gap-1.5">
+        <span className="text-2xl font-bold text-accent-primary">{value}</span>
+        {unit && <span className="text-xs text-text-secondary">{unit}</span>}
       </div>
       {change && (
-        <div style={{ display: 'flex', alignItems: 'center', gap: '4px', color: '#667eea', fontSize: '12px' }}>
+        <div className="flex items-center gap-1 text-xs text-accent-primary">
           <TrendingUp size={12} />
           <span>{change}</span>
         </div>
@@ -42,9 +36,9 @@ export default function Metrics({ callHistory }) {
   );
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
+    <div className="flex flex-col gap-6">
       {/* Metrics Cards */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '12px' }}>
+      <div className="grid grid-cols-4 gap-3">
         <MetricCard
           icon={BarChart3}
           title="Total Calls"
@@ -72,17 +66,17 @@ export default function Metrics({ callHistory }) {
       </div>
 
       {/* Call Success and Chart */}
-      <div style={{ display: 'flex', gap: '32px' }}>
+      <div className="flex gap-8">
         {/* Call Success */}
-        <div style={{ flex: '0 0 280px' }}>
-          <h4 style={{ fontSize: '16px', fontWeight: '600', margin: '0 0 20px 0', color: '#fff' }}>Call Success</h4>
-          <div style={{ marginBottom: '16px' }}>
-            <div style={{ fontSize: '64px', fontWeight: '700', marginBottom: '8px', lineHeight: '1', color: '#fff' }}>
+        <div className="flex-shrink-0" style={{ width: '280px' }}>
+          <h4 className="mb-5 text-base font-semibold text-text-primary">Call Success</h4>
+          <div className="mb-4">
+            <div className="mb-2 text-5xl font-bold text-accent-primary leading-none">
               {successRate.toFixed(0)}%
             </div>
-            <div style={{ fontSize: '13px' }}>
-              <span style={{ color: '#fff' }}>{totalCalls > 0 ? '100.0%' : 'No data'}</span>
-              <span style={{ color: 'rgba(255,255,255,0.7)', marginLeft: '8px' }}>
+            <div className="text-xs">
+              <span className="text-text-primary">{totalCalls > 0 ? '100.0%' : 'No data'}</span>
+              <span className="ml-2 text-text-secondary">
                 {totalCalls > 0 ? 'All calls successful' : 'Make your first call'}
               </span>
             </div>
@@ -90,24 +84,16 @@ export default function Metrics({ callHistory }) {
         </div>
 
         {/* Chart */}
-        <div style={{ flex: 1 }}>
-          <h4 style={{ fontSize: '16px', fontWeight: '600', margin: '0 0 20px 0', color: '#fff' }}>
-            Call Activity
-          </h4>
+        <div className="flex-1">
+          <h4 className="mb-5 text-base font-semibold text-text-primary">Call Activity</h4>
           {callHistory.length > 0 ? (
-            <div style={{
-              backgroundColor: '#ffffff',
-              border: '1px solid #e2e8f0',
-              borderRadius: '12px',
-              padding: '20px',
-              boxShadow: '0 4px 12px rgba(102, 126, 234, 0.1)',
-            }}>
-              <svg viewBox="0 0 1200 300" style={{ width: '100%', height: '220px', marginBottom: '16px' }}>
-                <line x1="0" y1="250" x2="1200" y2="250" stroke="#e2e8f0" strokeWidth="1" />
-                <line x1="0" y1="200" x2="1200" y2="200" stroke="#e2e8f0" strokeWidth="1" opacity="0.5" />
-                <line x1="0" y1="150" x2="1200" y2="150" stroke="#e2e8f0" strokeWidth="1" opacity="0.5" />
-                <line x1="0" y1="100" x2="1200" y2="100" stroke="#e2e8f0" strokeWidth="1" opacity="0.5" />
-                <line x1="0" y1="50" x2="1200" y2="50" stroke="#e2e8f0" strokeWidth="1" opacity="0.5" />
+            <div className="rounded-container border border-border-default bg-background-secondary/50 p-5 shadow-fin-soft">
+              <svg viewBox="0 0 1200 300" className="mb-4 h-56 w-full">
+                <line x1="0" y1="250" x2="1200" y2="250" stroke="rgba(255,255,255,0.1)" strokeWidth="1" />
+                <line x1="0" y1="200" x2="1200" y2="200" stroke="rgba(255,255,255,0.05)" strokeWidth="1" />
+                <line x1="0" y1="150" x2="1200" y2="150" stroke="rgba(255,255,255,0.05)" strokeWidth="1" />
+                <line x1="0" y1="100" x2="1200" y2="100" stroke="rgba(255,255,255,0.05)" strokeWidth="1" />
+                <line x1="0" y1="50" x2="1200" y2="50" stroke="rgba(255,255,255,0.05)" strokeWidth="1" />
 
                 {/* Generate chart line based on call history */}
                 {callHistory.length > 0 && (
@@ -118,27 +104,20 @@ export default function Metrics({ callHistory }) {
                       return `${x},${y}`;
                     }).join(' ')}
                     fill="none"
-                    stroke="#667eea"
+                    stroke="#4D4DFF"
                     strokeWidth="2.5"
                     vectorEffect="non-scaling-stroke"
                   />
                 )}
               </svg>
-              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '11px', color: '#a0aec0' }}>
+              <div className="flex justify-between text-xs text-text-secondary">
                 {callHistory.slice(-10).map((call, idx) => (
                   <span key={idx}>{new Date(call.timestamp).toLocaleDateString()}</span>
                 ))}
               </div>
             </div>
           ) : (
-            <div style={{
-              backgroundColor: 'rgba(255, 255, 255, 0.05)',
-              border: '1px solid rgba(255, 255, 255, 0.1)',
-              borderRadius: '12px',
-              padding: '40px 20px',
-              textAlign: 'center',
-              color: 'rgba(255, 255, 255, 0.5)',
-            }}>
+            <div className="rounded-container border border-border-default bg-accent-primary/5 p-8 text-center text-text-secondary">
               No call data yet. Start making calls to see metrics!
             </div>
           )}
