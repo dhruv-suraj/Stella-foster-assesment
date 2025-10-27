@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { User, Mail, Phone, Lock, Camera, Loader, AlertCircle, CheckCircle } from 'lucide-react';
+import { API_URL } from '../config/api';
 import styles from './Profile.module.css';
 
 export default function Profile({ token, organizationId, userEmail }) {
@@ -27,7 +28,7 @@ export default function Profile({ token, organizationId, userEmail }) {
     const fetchProfile = async () => {
       try {
         setIsLoading(true);
-        const response = await fetch('http://localhost:3001/api/users/profile/me', {
+        const response = await fetch(`${API_URL}/api/users/profile/me`, {
           headers: {
             Authorization: `Bearer ${token}`,
           },
@@ -81,7 +82,7 @@ export default function Profile({ token, organizationId, userEmail }) {
     setSuccess('');
 
     try {
-      const response = await fetch('http://localhost:3001/api/users/profile/me', {
+      const response = await fetch(`${API_URL}/api/users/profile/me`, {
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json',
@@ -133,7 +134,7 @@ export default function Profile({ token, organizationId, userEmail }) {
     }
 
     try {
-      const response = await fetch('http://localhost:3001/api/users/profile/change-password', {
+      const response = await fetch(`${API_URL}/api/users/profile/change-password`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',

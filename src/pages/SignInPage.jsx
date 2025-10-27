@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { ArrowLeft, Mail, Lock, Eye, EyeOff } from 'lucide-react';
+import { API_URL } from '../config/api';
 import styles from './SignInPage.module.css';
 
 export default function SignInPage({ onBack, onSignIn }) {
@@ -21,7 +22,7 @@ export default function SignInPage({ onBack, onSignIn }) {
     setIsLoading(true);
 
     try {
-      const response = await fetch('http://localhost:3001/api/auth/login', {
+      const response = await fetch(`${API_URL}/api/auth/login`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ email, password }),

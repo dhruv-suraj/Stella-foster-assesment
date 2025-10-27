@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { Plus, Loader, AlertCircle, CheckCircle, Trash2, Edit2 } from 'lucide-react';
+import { API_URL } from '../config/api';
 import styles from './Onboarding.module.css';
 
 export default function Onboarding({ token }) {
@@ -38,7 +39,7 @@ export default function Onboarding({ token }) {
 
       try {
         console.log('Fetching available assistants from backend...');
-        const response = await fetch('http://localhost:3001/api/assistants/vapi/available', {
+        const response = await fetch(`${API_URL}/api/assistants/vapi/available`, {
           headers: {
             Authorization: `Bearer ${token}`,
           },
@@ -55,7 +56,7 @@ export default function Onboarding({ token }) {
             console.warn('No assistants returned from VAPI, trying fallback...');
             // Fallback: try to get assistants from organization database
             try {
-              const fallbackResponse = await fetch('http://localhost:3001/api/assistants', {
+              const fallbackResponse = await fetch(`${API_URL}/api/assistants`, {
                 headers: {
                   Authorization: `Bearer ${token}`,
                 },
@@ -89,7 +90,7 @@ export default function Onboarding({ token }) {
 
     setIsLoadingOrgs(true);
     try {
-      const response = await fetch('http://localhost:3001/api/users/all-organizations', {
+      const response = await fetch(`${API_URL}/api/users/all-organizations`, {
         headers: {
           Authorization: `Bearer ${token}`,
         },
@@ -139,7 +140,7 @@ export default function Onboarding({ token }) {
 
     try {
       console.log('Deleting assistant:', assistantId, 'from org:', orgId);
-      const url = new URL(`http://localhost:3001/api/assistants/${assistantId}`);
+      const url = new URL(`${API_URL}/api/assistants/${assistantId}`);
       if (orgId) {
         url.searchParams.append('org_id', orgId);
       }
@@ -175,7 +176,7 @@ export default function Onboarding({ token }) {
 
     try {
       console.log('Deleting user:', userId);
-      const response = await fetch(`http://localhost:3001/api/users/${userId}`, {
+      const response = await fetch(`${API_URL}/api/users/${userId}`, {
         method: 'DELETE',
         headers: {
           Authorization: `Bearer ${token}`,
@@ -206,7 +207,7 @@ export default function Onboarding({ token }) {
 
     try {
       console.log('Deleting organization:', orgId);
-      const response = await fetch(`http://localhost:3001/api/users/organizations/${orgId}`, {
+      const response = await fetch(`${API_URL}/api/users/organizations/${orgId}`, {
         method: 'DELETE',
         headers: {
           Authorization: `Bearer ${token}`,
@@ -241,7 +242,7 @@ export default function Onboarding({ token }) {
     if (!editingAssistantData) return;
 
     try {
-      const response = await fetch(`http://localhost:3001/api/assistants/${editingAssistantId}`, {
+      const response = await fetch(`${API_URL}/api/assistants/${editingAssistantId}`, {
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json',
@@ -298,7 +299,7 @@ export default function Onboarding({ token }) {
 
         console.log(`Assigning assistant: ${assistant.name} (${assistantId}) to org ${assigningOrgId}`);
 
-        const response = await fetch('http://localhost:3001/api/assistants', {
+        const response = await fetch(`${API_URL}/api/assistants`, {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
@@ -376,7 +377,7 @@ export default function Onboarding({ token }) {
     }
 
     try {
-      const response = await fetch('http://localhost:3001/api/auth/register-client', {
+      const response = await fetch(`${API_URL}/api/auth/register-client`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',

@@ -2,6 +2,7 @@ import { useState, useEffect, useRef } from 'react';
 import { Mic, MicOff, Copy, Download, PhoneCall } from 'lucide-react';
 import Vapi from '@vapi-ai/web';
 import { vapiService } from '../services/vapiService';
+import { API_URL } from '../config/api';
 import AssistantSelector from '../components/AssistantSelector';
 import styles from './Overview.module.css';
 
@@ -67,7 +68,7 @@ export default function Overview({
       if (user?.role !== 'owner' && user?.organization_id && token) {
         try {
           const response = await fetch(
-            `http://localhost:3001/api/assistants?org_id=${user.organization_id}`,
+            `${API_URL}/api/assistants?org_id=${user.organization_id}`,
             {
               headers: {
                 Authorization: `Bearer ${token}`,
@@ -181,7 +182,7 @@ export default function Overview({
 
           console.log('Saving call log to database:', callLogData);
 
-          const response = await fetch('http://localhost:3001/api/call-logs', {
+          const response = await fetch(`${API_URL}/api/call-logs`, {
             method: 'POST',
             headers: {
               'Content-Type': 'application/json',
@@ -653,7 +654,7 @@ export default function Overview({
                       status: 'ended',
                     };
 
-                    await fetch('http://localhost:3001/api/call-logs', {
+                    await fetch(`${API_URL}/api/call-logs`, {
                       method: 'POST',
                       headers: {
                         'Content-Type': 'application/json',

@@ -1,6 +1,7 @@
 import { Copy, Download } from 'lucide-react';
 import { useState, useEffect } from 'react';
 import { vapiService } from '../services/vapiService';
+import { API_URL } from '../config/api';
 
 export default function CallLogs({ callHistory, vapiPrivateKey, token, user }) {
   const [expandedCallId, setExpandedCallId] = useState(null);
@@ -25,7 +26,7 @@ export default function CallLogs({ callHistory, vapiPrivateKey, token, user }) {
     setIsLoading(true);
     setError(null);
     try {
-      const response = await fetch('http://localhost:3001/api/call-logs', {
+      const response = await fetch(`${API_URL}/api/call-logs`, {
         headers: {
           Authorization: `Bearer ${token}`,
         },
