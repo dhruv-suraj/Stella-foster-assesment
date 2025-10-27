@@ -21,7 +21,7 @@ export default function App() {
   const navigateToLanding = () => setAuthView('landing');
 
   const completeAuthFlow = () => {
-    window.location.pathname = '/dashboard';
+    window.location.href = '/dashboard';
   };
 
   if (authView === 'signIn') {
