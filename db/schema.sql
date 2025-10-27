@@ -299,5 +299,4 @@ SELECT
     SUM(CASE WHEN cl.duration_seconds IS NOT NULL THEN cl.duration_seconds ELSE 0 END) as total_duration_seconds,
     DATE(cl.created_at) as date
 FROM call_logs cl
-WHERE cl.deleted_at IS NULL
 GROUP BY cl.organization_id, cl.assistant_id, DATE(cl.created_at);

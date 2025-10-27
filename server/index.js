@@ -21,13 +21,28 @@ const app = express();
 const PORT = process.env.PORT || 3001;
 
 // Database Connection Pool
-export const pool = new Pool({
-  user: process.env.DB_USER || 'dhruvsuraj',
-  host: process.env.DB_HOST || 'localhost',
-  database: process.env.DB_NAME || 'voiceai_db',
-  password: process.env.DB_PASSWORD || '',
-  port: process.env.DB_PORT || 5432,
-});
+let poolConfig;
+
+if (process.env.DATABASE_URL) {
+  // Use Railway database connection string
+  poolConfig = {
+    connectionString: process.env.DATABASE_URL,
+    ssl: {
+      rejectUnauthorized: false,
+    },
+  };
+} else {
+  // Use local database configuration
+  poolConfig = {
+    user: process.env.DB_USER || 'dhruvsuraj',
+    host: process.env.DB_HOST || 'localhost',
+    database: process.env.DB_NAME || 'voiceai_db',
+    password: process.env.DB_PASSWORD || '',
+    port: process.env.DB_PORT || 5432,
+  };
+}
+
+export const pool = new Pool(poolConfig);
 
 // Test database connection
 pool.query('SELECT NOW()', (err, res) => {
@@ -88,7 +103,11 @@ app.use((req, res) => {
 });
 
 app.listen(PORT, () => {
+  const dbInfo = process.env.DATABASE_URL
+    ? 'Railway (Production)'
+    : process.env.DB_NAME || 'voiceai_db (Local)';
+
   console.log(`\n🚀 Voice AI Backend Server running on http://localhost:${PORT}`);
-  console.log(`📊 Database: ${process.env.DB_NAME || 'voiceai_db'}`);
+  console.log(`📊 Database: ${dbInfo}`);
   console.log(`🌐 Frontend URL: ${process.env.FRONTEND_URL || 'http://localhost:5173'}\n`);
 });
