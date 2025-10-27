@@ -11,3 +11,6 @@
 # Environment variables
 [env]
   VITE_API_URL = "https://voiceai-production-deaa.up.railway.app"
+  VITE_VAPI_PUBLIC_KEY = "fadbe347-2408-4d23-ab81-071a3bb45863"
+  VITE_VAPI_PRIVATE_KEY = "7024d6e3-027f-4181-a9e4-7ae8e3c61e7f"
+  VITE_VAPI_PHONE_NUMBER_ID = "4ec12cee-ce77-4105-858c-1eb3d414a20e"
