@@ -8,13 +8,6 @@ const checklist = [
   'Push updates instantly across phone and chat.',
 ];
 
-const cards = [
-  {
-    title: 'Real-Time Analytics',
-    description: 'Monitor live performance with CSAT predictions, containment, and handoff reasons.',
-  },
-];
-
 export default function LaunchSection() {
   const [ref, isVisible] = useReveal();
   const base = import.meta.env.BASE_URL || '/';
@@ -46,15 +39,6 @@ export default function LaunchSection() {
               Explore dashboard
             </a>
           </div>
-        </div>
-
-        <div className={`${styles.cardStack} staggered-children-reveal ${isVisible ? 'is-visible' : ''}`}>
-          {cards.map((card) => (
-            <article key={card.title} className={`surface-card ${styles.card}`}>
-              <h4>{card.title}</h4>
-              <p>{card.description}</p>
-            </article>
-          ))}
         </div>
       </div>
     </section>
