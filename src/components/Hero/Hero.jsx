@@ -4,7 +4,7 @@ import styles from './Hero.module.css';
 const highlights = [
   'Natural conversations, instant answers.',
   'Resolving 82% of phone cases without human handoff.',
-  'Tone-aware, brand-aligned speech in 36 languages.',
+  'Tone-aware, brand-aligned speech in multiple languages.',
 ];
 
 const stats = [

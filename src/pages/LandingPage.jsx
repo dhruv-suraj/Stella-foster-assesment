@@ -130,7 +130,7 @@ export default function LandingPage({ onSignInClick }) {
             maxWidth: '900px',
             margin: '0 auto 24px',
           }}>
-            The #1 AI Agent for all customer service—now on the phone
+            The #1 AI Agent for all customer service now on the phone
           </h1>
           <p style={{
             fontSize: '18px',
