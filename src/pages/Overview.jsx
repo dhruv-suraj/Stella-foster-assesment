@@ -753,7 +753,7 @@ export default function Overview({
         <section className={styles.headerCard}>
           <div className={styles.headerLayout}>
             <div className={styles.headerCopy}>
-              <span className={styles.tag}>Voice AI Control</span>
+              <span className={styles.tag}>Grahm Bell Control</span>
               <div>
                 <h1 className={styles.headline}>Launch a realtime agent call</h1>
                 <p className={styles.subheadline}>

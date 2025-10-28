@@ -121,7 +121,7 @@ export default function CallLogs({ callHistory, vapiPrivateKey, token, user }) {
                   : 'border-transparent text-text-secondary hover:text-text-primary'
               }`}
             >
-              VOICE AI Call Logs ({vapiCallLogs.length})
+              GRAHM BELL Call Logs ({vapiCallLogs.length})
             </button>
             <button
               onClick={() => setActiveTab('local')}

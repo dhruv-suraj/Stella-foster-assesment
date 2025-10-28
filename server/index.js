@@ -148,7 +148,7 @@ app.listen(PORT, () => {
     ? 'Railway (Production)'
     : process.env.DB_NAME || 'voiceai_db (Local)';
 
-  console.log(`\n🚀 Voice AI Backend Server running on http://localhost:${PORT}`);
+  console.log(`\n🚀 Grahm Bell Backend Server running on http://localhost:${PORT}`);
   console.log(`📊 Database: ${dbInfo}`);
   console.log(`🌐 Frontend URL: ${process.env.FRONTEND_URL || 'http://localhost:5174'}\n`);
 });

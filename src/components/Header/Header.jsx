@@ -14,9 +14,9 @@ export default function Header({ onDemoClick }) {
   return (
     <header className={styles.header}>
       <div className={`container ${styles.headerInner}`}>
-        <a className={styles.logo} href="#top" aria-label="VOICE AI home">
+        <a className={styles.logo} href="#top" aria-label="GRAHM BELL home">
           <span className={styles.logoMark}>✶</span>
-          <span className={styles.logoType}>VOICE AI</span>
+          <span className={styles.logoType}>GRAHM BELL</span>
         </a>
 
         <nav className={styles.desktopNav} aria-label="Primary">
@@ -30,7 +30,7 @@ export default function Header({ onDemoClick }) {
         <div className={styles.actions}>
           <button className={`${styles.search} subtle-scale-on-hover`} type="button">
             <span className={styles.searchIcon} aria-hidden="true">⌕</span>
-            <span>Search Voice Ai</span>
+            <span>Search Grahm Bell</span>
           </button>
           <a href="#contact" className={styles.secondaryAction}>
             Contact Sales

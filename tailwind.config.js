@@ -7,7 +7,7 @@ export default {
   theme: {
     extend: {
       colors: {
-        // VOICE AI dark theme
+        // Grahm Bell dark theme
         dark: {
           bg: '#050505',
           bgAlt: '#0a0a0a',

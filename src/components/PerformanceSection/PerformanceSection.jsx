@@ -15,9 +15,9 @@ export default function PerformanceSection() {
       <div className={`container ${styles.performanceInner}`}>
         <div className={`fade-in-up ${isVisible ? 'is-visible' : ''}`}>
           <span className={styles.sectionLabel}>BENCHMARKED AGAINST THE BEST</span>
-          <h2>Voice Ai outperforms every competitor</h2>
+          <h2>Grahm Bell outperforms every competitor</h2>
           <p>
-            With an answer rate north of 96%, Voice Ai resolves more customer questions than any other agent. It meets enterprise
+            With an answer rate north of 96%, Grahm Bell resolves more customer questions than any other agent. It meets enterprise
             compliance requirements out of the box and scales globally.
           </p>
           <div className={styles.metricRow}>
@@ -35,11 +35,11 @@ export default function PerformanceSection() {
           <article className={styles.visualCard}>
             <header>
               <h4>Resolution Rate</h4>
-              <span>Voice Ai vs legacy IVR</span>
+              <span>Grahm Bell vs legacy IVR</span>
             </header>
             <div className={styles.barChart}>
               <div className={styles.bar} data-label="IVR"></div>
-              <div className={`${styles.bar} ${styles.barAccent}`} data-label="Voice Ai"></div>
+              <div className={`${styles.bar} ${styles.barAccent}`} data-label="Grahm Bell"></div>
             </div>
           </article>
 

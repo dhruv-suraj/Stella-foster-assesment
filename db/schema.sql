@@ -1,4 +1,4 @@
--- Multi-tenant Database Schema for Voice AI Platform
+-- Multi-tenant Database Schema for Grahm Bell Platform
 -- Ensures strict data isolation between organizations
 
 -- ============================================================================

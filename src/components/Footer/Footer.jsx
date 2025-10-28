@@ -25,7 +25,7 @@ export default function Footer() {
       <div className={`container ${styles.footerInner}`}>
         <div className={styles.brandBlock}>
           <span className={styles.logoMark}>✶</span>
-          <span className={styles.logoType}>VOICE AI</span>
+          <span className={styles.logoType}>GRAHM BELL</span>
           <p>
             The autonomous agent trusted by the world’s fastest-growing companies to deliver personal customer support at scale.
           </p>
@@ -47,7 +47,7 @@ export default function Footer() {
       </div>
       <div className={styles.bottomBar}>
         <div className={`container ${styles.bottomContent}`}>
-          <span>© {new Date().getFullYear()} Voice Ai Technologies Inc.</span>
+          <span>© {new Date().getFullYear()} Grahm Bell Technologies Inc.</span>
           <div className={styles.bottomLinks}>
             <a href="#">Privacy</a>
             <a href="#">Terms</a>

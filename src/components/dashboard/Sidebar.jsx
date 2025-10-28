@@ -8,7 +8,7 @@ export default function Sidebar({ items, activeId, onSelect }) {
       <div className={styles.logoBlock}>
         <div className={styles.logoBadge}>🎤</div>
         <div className={styles.logoTitle}>
-          <h1 className={styles.logoName}>Voice AI</h1>
+          <h1 className={styles.logoName}>Grahm Bell</h1>
           <p className={styles.logoTagline}>Control Center</p>
         </div>
       </div>
@@ -34,7 +34,7 @@ export default function Sidebar({ items, activeId, onSelect }) {
         })}
       </nav>
 
-      <div className={styles.footer}>© {currentYear} Voice AI Platform</div>
+      <div className={styles.footer}>© {currentYear} Grahm Bell Platform</div>
     </aside>
   );
 }

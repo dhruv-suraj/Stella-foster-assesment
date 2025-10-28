@@ -52,7 +52,7 @@ export default function LandingPage({ onSignInClick }) {
         zIndex: 100,
       }}>
         <div style={{ fontSize: '20px', fontWeight: '700', letterSpacing: '-0.5px' }}>
-          🎤 Voice AI
+          🎤 Grahm Bell
         </div>
         <div style={{ display: 'flex', gap: '12px', alignItems: 'center' }}>
           <button

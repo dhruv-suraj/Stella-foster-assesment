@@ -77,7 +77,7 @@ export default function CreateAccountPage({ onBack, onSignIn, onAccountCreated }
             <ShieldCheck size={14} />
             Enterprise Ready
           </span>
-          <h1 className={styles.heading}>Create your Voice AI workspace</h1>
+          <h1 className={styles.heading}>Create your Grahm Bell workspace</h1>
           <p className={styles.description}>
             Spin up secure phone automations, invite collaborators, and orchestrate end-to-end conversations with realtime guardrails.
           </p>
@@ -215,7 +215,7 @@ export default function CreateAccountPage({ onBack, onSignIn, onAccountCreated }
                 checked={acceptTerms}
                 onChange={(event) => setAcceptTerms(event.target.checked)}
               />
-              I agree to the Voice AI Terms of Service and Privacy Policy.
+              I agree to the Grahm Bell Terms of Service and Privacy Policy.
             </label>
 
             <button type="submit" className={styles.submitButton} disabled={isSubmitting}>

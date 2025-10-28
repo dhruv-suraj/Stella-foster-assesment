@@ -1,4 +1,4 @@
--- Seed data for Voice AI Platform
+-- Seed data for Grahm Bell Platform
 -- Creates test organization, users, and assistants
 
 -- Insert test organization

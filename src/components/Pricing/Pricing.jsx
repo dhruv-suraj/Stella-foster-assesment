@@ -19,7 +19,7 @@ export default function Pricing() {
           <span className={styles.sectionLabel}>FAIR, OUTCOME-BASED PRICING</span>
           <h2>Simple, outcome-based pricing</h2>
           <p>
-            Predictable pricing that scales with impact. Only pay when Voice Ai resolves the call — never for transfers or escalations.
+            Predictable pricing that scales with impact. Only pay when Grahm Bell resolves the call — never for transfers or escalations.
             Get transparent reporting down to the penny.
           </p>
           <ul className={styles.bulletList}>

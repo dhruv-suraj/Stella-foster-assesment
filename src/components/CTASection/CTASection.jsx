@@ -11,7 +11,7 @@ export default function CTASection() {
       <div className={`container ${styles.ctaInner} fade-in-up ${isVisible ? 'is-visible' : ''}`}>
         <div>
           <span className={styles.sectionLabel}>READY WHEN YOU ARE</span>
-          <h2>See Voice Ai on your calls this week</h2>
+          <h2>See Grahm Bell on your calls this week</h2>
           <p>
             Pair with an onboarding specialist, import your knowledge base, and launch your first intents in days. Your customers
             feel the difference immediately.

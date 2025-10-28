@@ -58,7 +58,7 @@ export default function SignInPage({ onBack, onSignIn }) {
       <div className={styles.content}>
         <section className={styles.intro}>
           <span className={styles.tag}>
-            <span>Voice AI Platform</span>
+            <span>Grahm Bell Platform</span>
           </span>
           <h1 className={styles.heading}>Sign in to continue the conversation</h1>
           <p className={styles.description}>
@@ -75,7 +75,7 @@ export default function SignInPage({ onBack, onSignIn }) {
           <header className={styles.cardHeader}>
             <div className={styles.emoji}>🎤</div>
             <h2 className={styles.title}>Welcome back</h2>
-            <p className={styles.subtitle}>Enter your credentials to access Voice AI</p>
+            <p className={styles.subtitle}>Enter your credentials to access Grahm Bell</p>
           </header>
 
           {error && <div className={styles.error}>{error}</div>}

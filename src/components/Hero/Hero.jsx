@@ -21,10 +21,10 @@ export default function Hero({ onDemoClick }) {
     <section id="top" className={`${styles.hero} background-grid`} ref={heroRef}>
       <div className={`container ${styles.heroInner}`}>
         <div className={`${styles.copy} fade-in-up ${isHeroVisible ? 'is-visible' : ''}`}>
-          <span className={styles.tag}>INTRODUCING VOICE AI</span>
+          <span className={styles.tag}>INTRODUCING GRAHM BELL</span>
           <h1>The #1 AI Agent for all customer service—now on the phone</h1>
           <p>
-            Voice Ai delivers the warmth of a top-performing agent with the throughput of automation. Route calls instantly,
+            Grahm Bell delivers the warmth of a top-performing agent with the throughput of automation. Route calls instantly,
             remove IVR frustration, and deliver accurate resolutions in seconds.
           </p>
           <div className={styles.actions}>
@@ -49,9 +49,9 @@ export default function Hero({ onDemoClick }) {
         <div className={`${styles.visual} fade-in-up ${isHeroVisible ? 'is-visible' : ''}`}>
           <div className={styles.deviceFrame}>
             <div className={styles.deviceGlow}></div>
-            <div className={styles.deviceTop}>Incoming Call · Voice Ai Support</div>
+            <div className={styles.deviceTop}>Incoming Call · Grahm Bell Support</div>
             <div className={styles.deviceScreen}>
-              <div className={styles.callAction}>Resolve issue with Voice Ai</div>
+              <div className={styles.callAction}>Resolve issue with Grahm Bell</div>
               <div className={styles.waveform}>
                 <span></span>
                 <span></span>
