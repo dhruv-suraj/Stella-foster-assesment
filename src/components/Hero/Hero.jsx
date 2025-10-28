@@ -7,11 +7,7 @@ const highlights = [
   'Tone-aware, brand-aligned speech in multiple languages.',
 ];
 
-const stats = [
-  { label: 'Avg. CSAT', value: '97%' },
-  { label: 'Resolution Rate', value: '82%' },
-  { label: 'Speed to Response', value: '0.4s' },
-];
+const stats = [];
 
 export default function Hero({ onDemoClick }) {
   const [heroRef, isHeroVisible] = useReveal();

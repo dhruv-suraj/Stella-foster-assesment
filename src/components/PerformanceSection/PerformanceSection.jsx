@@ -1,11 +1,7 @@
 import useReveal from '../../hooks/useReveal';
 import styles from './PerformanceSection.module.css';
 
-const metrics = [
-  { label: 'Containment Rate', value: '82%', delta: '+27 vs benchmark' },
-  { label: 'Avg. CSAT', value: '4.9/5', delta: 'Leading contact centers' },
-  { label: 'Handle Time', value: '2m 13s', delta: '-65% vs human agents' },
-];
+const metrics = [];
 
 export default function PerformanceSection() {
   const [ref, isVisible] = useReveal();

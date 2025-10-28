@@ -355,17 +355,14 @@ export default function LandingPage({ onSignInClick }) {
         }}>
           {[
             {
-              num: '01',
               title: 'Preview in Sandbox',
               desc: 'Test your assistant in a safe environment before going live. No risk, full control.',
             },
             {
-              num: '02',
               title: 'Inspect Transcripts',
               desc: 'Review every conversation. Understand what works and optimize continuously.',
             },
             {
-              num: '03',
               title: 'Seamless Handoff',
               desc: 'When needed, smoothly transfer to human agents. No friction, no repeat information.',
             },
@@ -380,15 +377,6 @@ export default function LandingPage({ onSignInClick }) {
                 textAlign: 'center',
               }}
             >
-              <div style={{
-                fontSize: '32px',
-                fontWeight: '800',
-                color: '#3b82f6',
-                marginBottom: '20px',
-                letterSpacing: '-0.5px',
-              }}>
-                {item.num}
-              </div>
               <h3 style={{
                 fontSize: '20px',
                 fontWeight: '700',
@@ -426,21 +414,12 @@ export default function LandingPage({ onSignInClick }) {
           textAlign: 'center',
         }}>
           {[
-            { number: '65%', label: 'Average Resolution Rate' },
-            { number: '99.9%', label: 'Uptime SLA' },
-            { number: '150+', label: 'Countries Supported' },
-            { number: '$0.99', label: 'Per Resolution' },
+            { label: 'Average Resolution Rate' },
+            { label: 'Uptime SLA' },
+            { label: 'Countries Supported' },
+            { label: 'Per Resolution' },
           ].map((stat, idx) => (
             <div key={idx}>
-              <div style={{
-                fontSize: '56px',
-                fontWeight: '800',
-                color: '#3b82f6',
-                marginBottom: '12px',
-                letterSpacing: '-2px',
-              }}>
-                {stat.number}
-              </div>
               <div style={{
                 fontSize: '14px',
                 color: '#b0b0b0',
@@ -488,24 +467,7 @@ export default function LandingPage({ onSignInClick }) {
           border: '1px solid rgba(30, 64, 175, 0.2)',
           borderRadius: '8px',
         }}>
-          <div style={{ marginBottom: '32px' }}>
-            <div style={{
-              fontSize: '56px',
-              fontWeight: '800',
-              color: '#3b82f6',
-              marginBottom: '12px',
-              letterSpacing: '-1px',
-            }}>
-              $0.99
-            </div>
-            <div style={{
-              fontSize: '16px',
-              color: '#b0b0b0',
-              fontWeight: '400',
-            }}>
-              Per successful resolution
-            </div>
-          </div>
+          <div style={{ marginBottom: '32px' }}></div>
 
           <ul style={{
             listStyle: 'none',
