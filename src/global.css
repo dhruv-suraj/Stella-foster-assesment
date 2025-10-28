@@ -116,8 +116,8 @@ button {
 /* 2.4: Typographic Styles */
 h1 {
   font-family: var(--font-family-serif);
-  font-weight: 700;
-  font-size: var(--font-size-6xl);
+  font-weight: 800;
+  font-size: 80px;
   line-height: var(--line-height-tight);
   letter-spacing: -0.02em;
   margin: 0 0 calc(var(--spacing-unit) * 3);
@@ -172,7 +172,7 @@ small {
 /* 2.5: Responsive Typography */
 @media (max-width: 768px) {
   h1 {
-    font-size: 48px;
+    font-size: 56px;
   }
 
   h2 {
