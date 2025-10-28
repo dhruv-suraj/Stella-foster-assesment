@@ -21,9 +21,6 @@ export default function CTASection() {
           <a href={dashboardPath} className="button button-primary">
             Book a demo
           </a>
-          <a href="#contact" className="button button-ghost">
-            Download playbook
-          </a>
         </div>
       </div>
     </section>

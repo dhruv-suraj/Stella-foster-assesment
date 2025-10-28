@@ -10,10 +10,6 @@ const checklist = [
 
 const cards = [
   {
-    title: 'Scenario Testing',
-    description: 'Replay the top 100 intents in minutes and compare success metrics side by side.',
-  },
-  {
     title: 'Real-Time Analytics',
     description: 'Monitor live performance with CSAT predictions, containment, and handoff reasons.',
   },
@@ -57,9 +53,6 @@ export default function LaunchSection() {
             <article key={card.title} className={`surface-card ${styles.card}`}>
               <h4>{card.title}</h4>
               <p>{card.description}</p>
-              <div className={styles.cardFooter}>
-                <span className="button-link">View playbook →</span>
-              </div>
             </article>
           ))}
         </div>
