@@ -13,9 +13,9 @@ const features = [
       'Large speech-to-action models keep track of nuance, remember context, and adapt tone in real time to match your brand.',
   },
   {
-    title: 'Seamlessly tied to your tools',
+    title: 'Full transparency with complete transcripts',
     description:
-      'Integrate with Zendesk, Salesforce, custom CRMs, and ticketing systems so every resolution is logged automatically.',
+      'Get detailed transcripts for every single call. Review, audit, and analyze conversations to ensure quality, compliance, and continuous improvement of your customer interactions.',
   },
 ];
 
