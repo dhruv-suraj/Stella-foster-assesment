@@ -3,19 +3,15 @@ import styles from './Footer.module.css';
 const footerLinks = [
   {
     heading: 'Product',
-    links: ['Voice Agent', 'Chat Agent', 'Knowledge Base', 'Automations'],
+    links: ['Voice Agent', 'Knowledge Base', 'Automations'],
   },
   {
     heading: 'Solutions',
-    links: ['Contact Center', 'Ecommerce', 'Fintech', 'B2B SaaS'],
-  },
-  {
-    heading: 'Resources',
-    links: ['Docs', 'Security', 'Blog', 'Status'],
+    links: ['Marketting', 'Ecommerce', 'Fintech', 'B2B SaaS'],
   },
   {
     heading: 'Company',
-    links: ['About', 'Careers', 'Press', 'Contact'],
+    links: ['About', 'Contact'],
   },
 ];
 
