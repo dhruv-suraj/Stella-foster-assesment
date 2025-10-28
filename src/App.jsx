@@ -6,7 +6,6 @@ import BrandMarquee from './components/BrandMarquee/BrandMarquee.jsx';
 import FeatureShowcase from './components/FeatureShowcase/FeatureShowcase.jsx';
 import LaunchSection from './components/LaunchSection/LaunchSection.jsx';
 import PerformanceSection from './components/PerformanceSection/PerformanceSection.jsx';
-import Testimonials from './components/Testimonials/Testimonials.jsx';
 import CTASection from './components/CTASection/CTASection.jsx';
 import Footer from './components/Footer/Footer.jsx';
 import CookieBanner from './components/CookieBanner/CookieBanner.jsx';
@@ -53,7 +52,6 @@ export default function App() {
         <FeatureShowcase />
         <LaunchSection />
         <PerformanceSection />
-        <Testimonials />
         <CTASection />
       </main>
       <Footer />
