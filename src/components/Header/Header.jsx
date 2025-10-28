@@ -4,8 +4,6 @@ import styles from './Header.module.css';
 const navLinks = [
   { label: 'Product', href: '#product' },
   { label: 'Solutions', href: '#solutions' },
-  { label: 'Customers', href: '#customers' },
-  { label: 'Resources', href: '#resources' },
 ];
 
 export default function Header({ onDemoClick }) {
