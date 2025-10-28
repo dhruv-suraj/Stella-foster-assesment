@@ -38,7 +38,6 @@ export default function Header({ onDemoClick }) {
           <button
             onClick={onDemoClick}
             className={`button button-primary ${styles.primaryAction}`}
-            style={{ border: 'none', background: 'inherit', cursor: 'pointer', padding: 0 }}
           >
             View Demo
           </button>
@@ -77,7 +76,7 @@ export default function Header({ onDemoClick }) {
                 setIsMenuOpen(false);
               }}
               className={`button button-primary ${styles.mobileCta}`}
-              style={{ border: 'none', background: 'inherit', cursor: 'pointer', padding: 0, width: '100%' }}
+              style={{ width: '100%' }}
             >
               View Demo
             </button>

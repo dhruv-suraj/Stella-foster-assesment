@@ -163,17 +163,18 @@ export default function LandingPage({ onSignInClick }) {
             </button>
             <button
               onClick={() => setIsVideoPlaying(true)}
-              style={secondaryButton}
+              style={primaryButton}
               onMouseEnter={(e) => {
-                e.target.style.background = 'rgba(30, 64, 175, 0.25)';
-                e.target.style.borderColor = 'rgba(30, 64, 175, 0.5)';
+                e.target.style.background = '#3b82f6';
+                e.target.style.boxShadow = '0 0 30px rgba(30, 64, 175, 0.4)';
+                e.target.style.transform = 'translateY(-2px)';
               }}
               onMouseLeave={(e) => {
-                e.target.style.background = 'rgba(30, 64, 175, 0.15)';
-                e.target.style.borderColor = 'rgba(30, 64, 175, 0.3)';
+                e.target.style.background = '#1e40af';
+                e.target.style.boxShadow = 'none';
+                e.target.style.transform = 'translateY(0)';
               }}
             >
-              <Play size={16} style={{ marginRight: '8px', display: 'inline' }} />
               View Demo
             </button>
           </div>

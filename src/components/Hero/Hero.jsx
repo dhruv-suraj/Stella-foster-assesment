@@ -33,8 +33,7 @@ export default function Hero({ onDemoClick }) {
             </a>
             <button
               onClick={onDemoClick}
-              className={`button button-ghost ${styles.secondaryCta}`}
-              style={{ border: 'none', background: 'none', cursor: 'pointer', padding: 0 }}
+              className={`button button-primary ${styles.secondaryCta}`}
             >
               View Demo
             </button>
