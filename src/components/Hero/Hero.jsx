@@ -18,7 +18,7 @@ export default function Hero({ onDemoClick }) {
       <div className={`container ${styles.heroInner}`}>
         <div className={`${styles.copy} fade-in-up ${isHeroVisible ? 'is-visible' : ''}`}>
           <span className={styles.tag}>INTRODUCING GRAHM BELL</span>
-          <h1>The #1 AI Agent for all customer service—now on the phone</h1>
+          <h1>The #1 AI Agent for all customer service now on the phone</h1>
           <p>
             Grahm Bell delivers the warmth of a top-performing agent with the throughput of automation. Route calls instantly,
             remove IVR frustration, and deliver accurate resolutions in seconds.

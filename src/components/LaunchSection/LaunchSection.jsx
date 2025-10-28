@@ -20,7 +20,7 @@ export default function LaunchSection() {
           <span className={styles.sectionLabel}>ORCHESTRATE WITH CONFIDENCE</span>
           <h2>Test, refine, and launch with confidence</h2>
           <p>
-            Preview the voice before it goes live. Test calls, review transcripts, and give policy updates in minutes — not sprints.
+            Preview the voice before it goes live. Test calls, review transcripts, and give policy updates in minutes not sprints.
             Every adjustment instantly cascades across channels.
           </p>
           <div className={styles.checklist}>

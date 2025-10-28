@@ -23,7 +23,7 @@ export default function Footer() {
           <span className={styles.logoMark}>✶</span>
           <span className={styles.logoType}>GRAHM BELL</span>
           <p>
-            The autonomous agent trusted by the world’s fastest-growing companies to deliver personal customer support at scale.
+            The autonomous agent trusted by the world’s fastest growing companies to deliver personal customer support at scale.
           </p>
         </div>
         <div className={styles.linkGrid}>
