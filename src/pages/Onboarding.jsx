@@ -29,6 +29,15 @@ export default function Onboarding({ token }) {
   const [expandedOrgs, setExpandedOrgs] = useState({});
   const [isLoadingOrgs, setIsLoadingOrgs] = useState(false);
 
+  // Add User state
+  const [addingUserOrgId, setAddingUserOrgId] = useState(null);
+  const [addingUserOrgName, setAddingUserOrgName] = useState('');
+  const [addUserFormData, setAddUserFormData] = useState({
+    email: '',
+    password: '',
+    full_name: '',
+  });
+
   // Fetch available assistants from backend
   useEffect(() => {
     const fetchAssistants = async () => {
@@ -171,12 +180,17 @@ export default function Onboarding({ token }) {
     }
   };
 
-  const handleDeleteUser = async (userId) => {
+  const handleDeleteUser = async (userId, orgId) => {
     if (!window.confirm('Are you sure you want to delete this user?')) return;
 
     try {
-      console.log('Deleting user:', userId);
-      const response = await fetch(`${API_URL}/api/users/${userId}`, {
+      console.log('Deleting user:', userId, 'from org:', orgId);
+      const url = new URL(`${API_URL}/api/users/${userId}`);
+      if (orgId) {
+        url.searchParams.append('org_id', orgId);
+      }
+
+      const response = await fetch(url.toString(), {
         method: 'DELETE',
         headers: {
           Authorization: `Bearer ${token}`,
@@ -285,6 +299,8 @@ export default function Onboarding({ token }) {
 
     try {
       setIsLoading(true);
+      setError('');
+      setSuccessMessage('');
       let assignedCount = 0;
       let failedCount = 0;
 
@@ -299,7 +315,20 @@ export default function Onboarding({ token }) {
 
         console.log(`Assigning assistant: ${assistant.name} (${assistantId}) to org ${assigningOrgId}`);
 
-        const response = await fetch(`${API_URL}/api/assistants`, {
+        // Check if assistant already exists in this organization
+        const existingAssistants = organizations.find(o => o.id === assigningOrgId)?.assistants || [];
+        const alreadyAssigned = existingAssistants.some(a => a.vapi_assistant_id === assistantId);
+
+        if (alreadyAssigned) {
+          console.warn(`Assistant ${assistantId} already assigned to this organization`);
+          assignedCount++;
+          continue;
+        }
+
+        const url = new URL(`${API_URL}/api/assistants`);
+        url.searchParams.append('org_id', assigningOrgId);
+
+        const response = await fetch(url.toString(), {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
@@ -317,7 +346,6 @@ export default function Onboarding({ token }) {
             end_call_message: assistant.end_call_message || assistant.endCallMessage || '',
             backchanneling_enabled: assistant.backchanneling_enabled || assistant.backchannelingEnabled || false,
             transcriber_type: assistant.transcriber_type || assistant.transcriber?.provider,
-            organization_id: assigningOrgId,
             full_config: assistant,
           }),
         });
@@ -327,6 +355,10 @@ export default function Onboarding({ token }) {
         if (response.ok) {
           assignedCount++;
           console.log(`Successfully assigned assistant ${assistantId}`);
+        } else if (response.status === 409) {
+          // Already exists, count as success and skip
+          console.log(`Assistant ${assistantId} already exists in organization, skipping`);
+          assignedCount++;
         } else {
           const errorData = await response.json();
           failedCount++;
@@ -353,6 +385,64 @@ export default function Onboarding({ token }) {
     } catch (err) {
       console.error('Assign assistants error:', err);
       setError('Error assigning assistants: ' + err.message);
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const handleAddUser = async (e) => {
+    e.preventDefault();
+    setError('');
+    setIsLoading(true);
+
+    // Validation
+    if (!addUserFormData.email || !addUserFormData.password || !addUserFormData.full_name) {
+      setError('All fields are required');
+      setIsLoading(false);
+      return;
+    }
+
+    if (addUserFormData.password.length < 8) {
+      setError('Password must be at least 8 characters');
+      setIsLoading(false);
+      return;
+    }
+
+    try {
+      const url = new URL(`${API_URL}/api/users`);
+      url.searchParams.append('org_id', addingUserOrgId);
+
+      const response = await fetch(url.toString(), {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({
+          email: addUserFormData.email,
+          password: addUserFormData.password,
+          full_name: addUserFormData.full_name,
+          role: 'member',
+        }),
+      });
+
+      if (response.ok) {
+        setSuccessMessage(`User ${addUserFormData.full_name} added successfully to ${addingUserOrgName}`);
+        setTimeout(() => setSuccessMessage(''), 3000);
+        setAddingUserOrgId(null);
+        setAddingUserOrgName('');
+        setAddUserFormData({ email: '', password: '', full_name: '' });
+
+        // Refresh organizations
+        const event = new CustomEvent('refreshOrganizations');
+        window.dispatchEvent(event);
+      } else {
+        const errorData = await response.json();
+        setError(errorData.error || 'Failed to add user');
+      }
+    } catch (err) {
+      console.error('Add user error:', err);
+      setError('Error adding user: ' + err.message);
     } finally {
       setIsLoading(false);
     }
@@ -402,7 +492,6 @@ export default function Onboarding({ token }) {
       setSuccessMessage(
         `Client registered successfully! Organization: ${data.client.organization_name}`
       );
-      setStep('success');
 
       // Reset form
       setFormData({
@@ -413,11 +502,14 @@ export default function Onboarding({ token }) {
       });
       setSelectedAssistants([]);
 
-      // Auto-hide success after 5 seconds
-      setTimeout(() => {
-        setStep('form');
-        setSuccessMessage('');
-      }, 5000);
+      // Refresh organizations list
+      const event = new CustomEvent('refreshOrganizations');
+      window.dispatchEvent(event);
+
+      // Close modal immediately
+      setShowModal(false);
+      setStep('form');
+      setSuccessMessage('');
     } catch (err) {
       setError(err.message || 'Failed to register client');
       setStep('error');
@@ -655,7 +747,22 @@ export default function Onboarding({ token }) {
                   <div className={styles.orgContent}>
                     {/* Users Section */}
                     <div className={styles.subsection}>
-                      <h4>Users</h4>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' }}>
+                        <h4 style={{ margin: 0 }}>Users</h4>
+                        <button
+                          onClick={() => {
+                            setAddingUserOrgId(org.id);
+                            setAddingUserOrgName(org.name);
+                            setAddUserFormData({ email: '', password: '', full_name: '' });
+                            setError('');
+                          }}
+                          className={styles.assignBtn}
+                          title="Add user to organization"
+                        >
+                          <Plus size={16} />
+                          Add User
+                        </button>
+                      </div>
                       <div className={styles.itemsList}>
                         {org.users.map(user => (
                           <div key={user.id} className={styles.listItem}>
@@ -665,7 +772,7 @@ export default function Onboarding({ token }) {
                               <p className={styles.itemRole}>{user.role}</p>
                             </div>
                             <button
-                              onClick={() => handleDeleteUser(user.id)}
+                              onClick={() => handleDeleteUser(user.id, org.id)}
                               className={styles.deleteBtn}
                               title="Delete user"
                             >
@@ -930,6 +1037,104 @@ export default function Onboarding({ token }) {
                 </button>
               </div>
             </div>
+          </div>
+        </div>
+      )}
+
+      {/* Add User Modal */}
+      {addingUserOrgId && (
+        <div className={styles.modalOverlay} onClick={() => !isLoading && setAddingUserOrgId(null)}>
+          <div className={styles.modal} onClick={(e) => e.stopPropagation()}>
+            <div className={styles.modalHeader}>
+              <h2>Add User to {addingUserOrgName}</h2>
+              <button
+                type="button"
+                onClick={() => setAddingUserOrgId(null)}
+                disabled={isLoading}
+                className={styles.closeButton}
+              >
+                ✕
+              </button>
+            </div>
+
+            <form onSubmit={handleAddUser} className={styles.form}>
+              {error && (
+                <div className={styles.errorAlert}>
+                  <AlertCircle size={18} />
+                  {error}
+                </div>
+              )}
+
+              <div className={styles.formGroup}>
+                <label className={styles.label} htmlFor="adduser-email">Email Address *</label>
+                <input
+                  id="adduser-email"
+                  type="email"
+                  placeholder="user@example.com"
+                  value={addUserFormData.email}
+                  onChange={(e) => setAddUserFormData({ ...addUserFormData, email: e.target.value })}
+                  disabled={isLoading}
+                  required
+                  style={{ color: '#000', padding: '14px 18px', fontSize: '16px' }}
+                />
+              </div>
+
+              <div className={styles.formGroup}>
+                <label className={styles.label} htmlFor="adduser-fullname">Full Name *</label>
+                <input
+                  id="adduser-fullname"
+                  type="text"
+                  placeholder="John Doe"
+                  value={addUserFormData.full_name}
+                  onChange={(e) => setAddUserFormData({ ...addUserFormData, full_name: e.target.value })}
+                  disabled={isLoading}
+                  required
+                  style={{ color: '#000', padding: '14px 18px', fontSize: '16px' }}
+                />
+              </div>
+
+              <div className={styles.formGroup}>
+                <label className={styles.label} htmlFor="adduser-password">Password *</label>
+                <input
+                  id="adduser-password"
+                  type="password"
+                  placeholder="Minimum 8 characters"
+                  value={addUserFormData.password}
+                  onChange={(e) => setAddUserFormData({ ...addUserFormData, password: e.target.value })}
+                  disabled={isLoading}
+                  required
+                  style={{ color: '#000', padding: '14px 18px', fontSize: '16px' }}
+                />
+              </div>
+
+              <div className={styles.modalActions}>
+                <button
+                  type="button"
+                  onClick={() => setAddingUserOrgId(null)}
+                  disabled={isLoading}
+                  className={styles.cancelButton}
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  className={styles.submitButton}
+                  disabled={isLoading}
+                >
+                  {isLoading ? (
+                    <>
+                      <Loader size={18} className={styles.spinner} />
+                      Adding User...
+                    </>
+                  ) : (
+                    <>
+                      <Plus size={18} />
+                      Add User
+                    </>
+                  )}
+                </button>
+              </div>
+            </form>
           </div>
         </div>
       )}

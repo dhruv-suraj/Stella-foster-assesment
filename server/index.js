@@ -60,7 +60,9 @@ const corsOptions = {
   origin: function (origin, callback) {
     const allowedOrigins = [
       'http://localhost:5173',
+      'http://localhost:5174',
       'http://localhost:3000',
+      'http://localhost:3001',
       process.env.FRONTEND_URL,
       // Vercel frontend URLs
       'https://voiceai-rust.vercel.app',
@@ -148,5 +150,5 @@ app.listen(PORT, () => {
 
   console.log(`\n🚀 Voice AI Backend Server running on http://localhost:${PORT}`);
   console.log(`📊 Database: ${dbInfo}`);
-  console.log(`🌐 Frontend URL: ${process.env.FRONTEND_URL || 'http://localhost:5173'}\n`);
+  console.log(`🌐 Frontend URL: ${process.env.FRONTEND_URL || 'http://localhost:5174'}\n`);
 });
