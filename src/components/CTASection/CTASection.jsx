@@ -1,10 +1,8 @@
 import useReveal from '../../hooks/useReveal';
 import styles from './CTASection.module.css';
 
-export default function CTASection() {
+export default function CTASection({ onDemoClick }) {
   const [ref, isVisible] = useReveal();
-  const base = import.meta.env.BASE_URL || '/';
-  const dashboardPath = base.endsWith('/') ? `${base}dashboard` : `${base}/dashboard`;
 
   return (
     <section className={styles.cta} ref={ref}>
@@ -18,9 +16,9 @@ export default function CTASection() {
           </p>
         </div>
         <div className={styles.actions}>
-          <a href={dashboardPath} className="button button-primary">
+          <button onClick={onDemoClick} className="button button-primary">
             Book a demo
-          </a>
+          </button>
         </div>
       </div>
     </section>

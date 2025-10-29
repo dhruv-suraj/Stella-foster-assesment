@@ -52,7 +52,7 @@ export default function App() {
         <FeatureShowcase />
         <LaunchSection onDemoClick={navigateToSignIn} />
         <PerformanceSection />
-        <CTASection />
+        <CTASection onDemoClick={navigateToSignIn} />
       </main>
       <Footer />
       <CookieBanner />
