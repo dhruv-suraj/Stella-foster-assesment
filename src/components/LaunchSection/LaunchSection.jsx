@@ -8,10 +8,8 @@ const checklist = [
   'Push updates instantly across phone and chat.',
 ];
 
-export default function LaunchSection() {
+export default function LaunchSection({ onDemoClick }) {
   const [ref, isVisible] = useReveal();
-  const base = import.meta.env.BASE_URL || '/';
-  const dashboardPath = base.endsWith('/') ? `${base}dashboard` : `${base}/dashboard`;
 
   return (
     <section id="solutions" className={`section-spacing ${styles.launchSection}`} ref={ref}>
@@ -35,9 +33,12 @@ export default function LaunchSection() {
             <a href="#contact" className="button button-primary">
               Start free trial
             </a>
-            <a href={dashboardPath} className="button button-ghost">
-              Explore dashboard
-            </a>
+            <button
+              onClick={onDemoClick}
+              className="button button-ghost"
+            >
+              Book a Demo
+            </button>
           </div>
         </div>
       </div>

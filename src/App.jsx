@@ -50,7 +50,7 @@ export default function App() {
         <Hero onDemoClick={navigateToSignIn} />
         <BrandMarquee />
         <FeatureShowcase />
-        <LaunchSection />
+        <LaunchSection onDemoClick={navigateToSignIn} />
         <PerformanceSection />
         <CTASection />
       </main>
