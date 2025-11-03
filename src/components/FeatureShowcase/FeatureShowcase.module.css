@@ -46,9 +46,36 @@
   position: relative;
   min-height: 280px;
   background: #ffffff;
-  border: 1px solid rgba(0, 0, 0, 0.06);
+  border: 1px solid rgba(0, 0, 0, 0.08);
   box-shadow: 0 40px 80px rgba(28, 28, 28, 0.1);
   color: #111111;
+  border-radius: var(--radius-xl);
+  padding: calc(var(--spacing-unit) * 4);
+  transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+  overflow: hidden;
+}
+
+.featureCard:hover {
+  transform: translateY(-8px) scale(1.02);
+  box-shadow: 0 50px 100px rgba(28, 28, 28, 0.15);
+  border-color: rgba(255, 79, 0, 0.2);
+}
+
+.featureCard::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 4px;
+  background: linear-gradient(90deg, var(--color-accent-primary), var(--color-accent-secondary));
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.featureCard:hover::before {
+  transform: scaleX(1);
 }
 
 .featureCard::after {
@@ -59,7 +86,7 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  padding: 8px 16px;
+  padding: 10px 18px;
   border-radius: var(--radius-pill);
   background: rgba(255, 79, 0, 0.08);
   color: #b45f06;
@@ -67,6 +94,15 @@
   letter-spacing: 0.2em;
   text-transform: uppercase;
   margin-bottom: 16px;
+  backdrop-filter: blur(10px);
+  border: 1px solid rgba(255, 79, 0, 0.1);
+  transition: all 0.3s ease;
+}
+
+.featureCard:hover .cardBadge {
+  background: rgba(255, 79, 0, 0.12);
+  border-color: rgba(255, 79, 0, 0.2);
+  transform: scale(1.05);
 }
 
 .featureCard h3 {

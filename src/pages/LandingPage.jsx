@@ -227,6 +227,49 @@ export default function LandingPage({ onSignInClick }) {
         </div>
       </section>
 
+      {/* Decorative Divider */}
+      <div style={{
+        position: 'relative',
+        height: '150px',
+        overflow: 'hidden',
+        background: 'linear-gradient(180deg, #050505 0%, #0a0a0a 100%)',
+      }}>
+        <div style={{
+          position: 'absolute',
+          top: '50%',
+          left: '50%',
+          transform: 'translate(-50%, -50%)',
+          width: '80%',
+          maxWidth: '1000px',
+          height: '1px',
+          background: 'linear-gradient(90deg, transparent, rgba(30, 64, 175, 0.5), rgba(59, 130, 246, 0.5), rgba(30, 64, 175, 0.5), transparent)',
+        }} />
+        <div style={{
+          position: 'absolute',
+          top: '50%',
+          left: '50%',
+          transform: 'translate(-50%, -50%)',
+          width: '8px',
+          height: '8px',
+          borderRadius: '50%',
+          background: 'rgba(59, 130, 246, 0.8)',
+          boxShadow: '0 0 20px rgba(59, 130, 246, 0.6), 0 0 40px rgba(59, 130, 246, 0.4)',
+          animation: 'pulse 2s ease-in-out infinite',
+        }} />
+        <style>{`
+          @keyframes pulse {
+            0%, 100% {
+              transform: translate(-50%, -50%) scale(1);
+              opacity: 1;
+            }
+            50% {
+              transform: translate(-50%, -50%) scale(1.5);
+              opacity: 0.7;
+            }
+          }
+        `}</style>
+      </div>
+
       {/* Experience the Difference Section */}
       <section style={{
         padding: '120px 48px',
@@ -337,16 +380,32 @@ export default function LandingPage({ onSignInClick }) {
         maxWidth: '1200px',
         margin: '0 auto',
         borderBottom: '1px solid rgba(30, 64, 175, 0.1)',
+        position: 'relative',
       }}>
-        <h2 style={{
-          fontSize: '48px',
-          fontWeight: '800',
-          textAlign: 'center',
-          marginBottom: '80px',
-          letterSpacing: '-1.5px',
-        }}>
-          Test, Refine, and Launch with Confidence
-        </h2>
+        {/* Background accent */}
+        <div style={{
+          position: 'absolute',
+          top: '50%',
+          left: '50%',
+          transform: 'translate(-50%, -50%)',
+          width: '600px',
+          height: '600px',
+          borderRadius: '50%',
+          background: 'radial-gradient(circle, rgba(30, 64, 175, 0.1), transparent 70%)',
+          filter: 'blur(80px)',
+          zIndex: 0,
+        }} />
+
+        <div style={{ position: 'relative', zIndex: 1 }}>
+          <h2 style={{
+            fontSize: '48px',
+            fontWeight: '800',
+            textAlign: 'center',
+            marginBottom: '80px',
+            letterSpacing: '-1.5px',
+          }}>
+            Test, Refine, and Launch with Confidence
+          </h2>
 
         <div style={{
           display: 'grid',
@@ -355,14 +414,17 @@ export default function LandingPage({ onSignInClick }) {
         }}>
           {[
             {
+              icon: '🧪',
               title: 'Preview in Sandbox',
               desc: 'Test your assistant in a safe environment before going live. No risk, full control.',
             },
             {
+              icon: '📊',
               title: 'Inspect Transcripts',
               desc: 'Review every conversation. Understand what works and optimize continuously.',
             },
             {
+              icon: '🤝',
               title: 'Seamless Handoff',
               desc: 'When needed, smoothly transfer to human agents. No friction, no repeat information.',
             },
@@ -370,13 +432,37 @@ export default function LandingPage({ onSignInClick }) {
             <div
               key={idx}
               style={{
-                padding: '40px',
-                background: 'rgba(10, 10, 10, 0.5)',
-                border: '1px solid rgba(30, 64, 175, 0.1)',
-                borderRadius: '8px',
+                padding: '44px',
+                background: 'linear-gradient(135deg, rgba(10, 10, 10, 0.7), rgba(26, 26, 26, 0.5))',
+                border: '1px solid rgba(30, 64, 175, 0.15)',
+                borderRadius: '24px',
                 textAlign: 'center',
+                backdropFilter: 'blur(20px)',
+                transition: 'all 0.4s cubic-bezier(0.4, 0, 0.2, 1)',
+                cursor: 'pointer',
+                position: 'relative',
+                overflow: 'hidden',
+              }}
+              onMouseEnter={(e) => {
+                e.currentTarget.style.transform = 'translateY(-12px)';
+                e.currentTarget.style.borderColor = 'rgba(30, 64, 175, 0.4)';
+                e.currentTarget.style.background = 'linear-gradient(135deg, rgba(30, 64, 175, 0.15), rgba(26, 26, 26, 0.6))';
+                e.currentTarget.style.boxShadow = '0 16px 48px rgba(0, 0, 0, 0.4), 0 0 60px rgba(30, 64, 175, 0.2)';
+              }}
+              onMouseLeave={(e) => {
+                e.currentTarget.style.transform = 'translateY(0)';
+                e.currentTarget.style.borderColor = 'rgba(30, 64, 175, 0.15)';
+                e.currentTarget.style.background = 'linear-gradient(135deg, rgba(10, 10, 10, 0.7), rgba(26, 26, 26, 0.5))';
+                e.currentTarget.style.boxShadow = 'none';
               }}
             >
+              <div style={{
+                fontSize: '56px',
+                marginBottom: '20px',
+                filter: 'grayscale(0.2)',
+              }}>
+                {item.icon}
+              </div>
               <h3 style={{
                 fontSize: '20px',
                 fontWeight: '700',
@@ -396,41 +482,173 @@ export default function LandingPage({ onSignInClick }) {
             </div>
           ))}
         </div>
+        </div>
       </section>
 
-      {/* Stats Section */}
+      {/* Trust & Feature Highlights Section */}
       <section style={{
-        padding: '100px 48px',
-        background: 'rgba(30, 64, 175, 0.08)',
+        padding: '120px 48px',
+        background: 'linear-gradient(180deg, rgba(30, 64, 175, 0.08), rgba(30, 64, 175, 0.04))',
         borderTop: '1px solid rgba(30, 64, 175, 0.15)',
         borderBottom: '1px solid rgba(30, 64, 175, 0.15)',
+        position: 'relative',
+        overflow: 'hidden',
       }}>
+        {/* Animated Background Orbs */}
+        <div style={{
+          position: 'absolute',
+          top: '-100px',
+          left: '10%',
+          width: '400px',
+          height: '400px',
+          borderRadius: '50%',
+          background: 'radial-gradient(circle, rgba(30, 64, 175, 0.2), transparent 70%)',
+          filter: 'blur(60px)',
+          animation: 'floatOrb 10s ease-in-out infinite',
+        }} />
+        <div style={{
+          position: 'absolute',
+          bottom: '-100px',
+          right: '10%',
+          width: '350px',
+          height: '350px',
+          borderRadius: '50%',
+          background: 'radial-gradient(circle, rgba(59, 130, 246, 0.15), transparent 70%)',
+          filter: 'blur(60px)',
+          animation: 'floatOrb 12s ease-in-out infinite 2s',
+        }} />
+
         <div style={{
           maxWidth: '1200px',
           margin: '0 auto',
-          display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))',
-          gap: '60px',
-          textAlign: 'center',
+          position: 'relative',
+          zIndex: 1,
         }}>
-          {[
-            { label: 'Average Resolution Rate' },
-            { label: 'Uptime SLA' },
-            { label: 'Countries Supported' },
-            { label: 'Per Resolution' },
-          ].map((stat, idx) => (
-            <div key={idx}>
-              <div style={{
-                fontSize: '14px',
-                color: '#b0b0b0',
-                fontWeight: '500',
-                letterSpacing: '0.3px',
-              }}>
-                {stat.label}
+          {/* Section Title */}
+          <div style={{ textAlign: 'center', marginBottom: '80px' }}>
+            <h3 style={{
+              fontSize: '14px',
+              letterSpacing: '0.2em',
+              textTransform: 'uppercase',
+              color: '#3b82f6',
+              marginBottom: '16px',
+              fontWeight: '600',
+            }}>
+              Trusted by Leading Enterprises
+            </h3>
+            <p style={{
+              fontSize: '16px',
+              color: '#b0b0b0',
+              maxWidth: '600px',
+              margin: '0 auto',
+            }}>
+              Built for scale, security, and reliability
+            </p>
+          </div>
+
+          {/* Feature Grid */}
+          <div style={{
+            display: 'grid',
+            gridTemplateColumns: 'repeat(auto-fit, minmax(250px, 1fr))',
+            gap: '32px',
+          }}>
+            {[
+              {
+                icon: '🛡️',
+                title: 'Enterprise Security',
+                desc: 'Bank-level encryption with SOC 2 compliance'
+              },
+              {
+                icon: '🌍',
+                title: 'Global Coverage',
+                desc: 'Available worldwide in multiple languages'
+              },
+              {
+                icon: '⚡',
+                title: 'Lightning Speed',
+                desc: 'Sub-second response times, always'
+              },
+              {
+                icon: '🔄',
+                title: 'Always Available',
+                desc: 'Round-the-clock support without downtime'
+              },
+            ].map((feature, idx) => (
+              <div
+                key={idx}
+                style={{
+                  padding: '32px 28px',
+                  borderRadius: '24px',
+                  background: 'linear-gradient(135deg, rgba(255, 255, 255, 0.08), rgba(255, 255, 255, 0.04))',
+                  border: '1px solid rgba(255, 255, 255, 0.1)',
+                  backdropFilter: 'blur(20px)',
+                  transition: 'all 0.4s cubic-bezier(0.4, 0, 0.2, 1)',
+                  cursor: 'pointer',
+                  position: 'relative',
+                  overflow: 'hidden',
+                }}
+                onMouseEnter={(e) => {
+                  e.currentTarget.style.transform = 'translateY(-8px)';
+                  e.currentTarget.style.borderColor = 'rgba(59, 130, 246, 0.4)';
+                  e.currentTarget.style.background = 'linear-gradient(135deg, rgba(255, 255, 255, 0.1), rgba(255, 255, 255, 0.05))';
+                  e.currentTarget.style.boxShadow = '0 12px 40px rgba(0, 0, 0, 0.3), 0 0 40px rgba(30, 64, 175, 0.2)';
+                }}
+                onMouseLeave={(e) => {
+                  e.currentTarget.style.transform = 'translateY(0)';
+                  e.currentTarget.style.borderColor = 'rgba(255, 255, 255, 0.1)';
+                  e.currentTarget.style.background = 'linear-gradient(135deg, rgba(255, 255, 255, 0.08), rgba(255, 255, 255, 0.04))';
+                  e.currentTarget.style.boxShadow = 'none';
+                }}
+              >
+                {/* Top accent line */}
+                <div style={{
+                  position: 'absolute',
+                  top: 0,
+                  left: 0,
+                  right: 0,
+                  height: '2px',
+                  background: 'linear-gradient(90deg, transparent, rgba(59, 130, 246, 0.6), transparent)',
+                }} />
+
+                <div style={{
+                  fontSize: '48px',
+                  marginBottom: '16px',
+                  filter: 'grayscale(0.3)',
+                }}>
+                  {feature.icon}
+                </div>
+                <h4 style={{
+                  fontSize: '18px',
+                  fontWeight: '700',
+                  marginBottom: '12px',
+                  color: '#ffffff',
+                  letterSpacing: '-0.5px',
+                }}>
+                  {feature.title}
+                </h4>
+                <p style={{
+                  fontSize: '14px',
+                  color: '#b0b0b0',
+                  lineHeight: '1.6',
+                  margin: 0,
+                }}>
+                  {feature.desc}
+                </p>
               </div>
-            </div>
-          ))}
+            ))}
+          </div>
         </div>
+
+        <style>{`
+          @keyframes floatOrb {
+            0%, 100% {
+              transform: translateY(0px) scale(1);
+            }
+            50% {
+              transform: translateY(-40px) scale(1.1);
+            }
+          }
+        `}</style>
       </section>
 
       {/* Pricing Section */}
@@ -522,12 +740,47 @@ export default function LandingPage({ onSignInClick }) {
 
       {/* Final CTA Section */}
       <section style={{
-        padding: '120px 48px',
-        background: 'rgba(30, 64, 175, 0.08)',
+        padding: '140px 48px',
+        background: 'linear-gradient(180deg, rgba(30, 64, 175, 0.12), rgba(30, 64, 175, 0.06))',
         textAlign: 'center',
         borderTop: '1px solid rgba(30, 64, 175, 0.15)',
         borderBottom: '1px solid rgba(30, 64, 175, 0.15)',
+        position: 'relative',
+        overflow: 'hidden',
       }}>
+        {/* Animated decorative circles */}
+        <div style={{
+          position: 'absolute',
+          top: '20%',
+          left: '5%',
+          width: '300px',
+          height: '300px',
+          borderRadius: '50%',
+          border: '1px solid rgba(30, 64, 175, 0.2)',
+          animation: 'rotateCircle 20s linear infinite',
+        }} />
+        <div style={{
+          position: 'absolute',
+          bottom: '20%',
+          right: '5%',
+          width: '250px',
+          height: '250px',
+          borderRadius: '50%',
+          border: '1px solid rgba(59, 130, 246, 0.2)',
+          animation: 'rotateCircle 25s linear infinite reverse',
+        }} />
+        <style>{`
+          @keyframes rotateCircle {
+            from {
+              transform: rotate(0deg);
+            }
+            to {
+              transform: rotate(360deg);
+            }
+          }
+        `}</style>
+
+        <div style={{ position: 'relative', zIndex: 1 }}>
         <h2 style={{
           fontSize: '48px',
           fontWeight: '800',
@@ -578,6 +831,7 @@ export default function LandingPage({ onSignInClick }) {
           >
             View Demo
           </button>
+        </div>
         </div>
       </section>
 

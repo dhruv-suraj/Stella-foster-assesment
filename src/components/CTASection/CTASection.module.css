@@ -16,16 +16,43 @@
 .ctaInner {
   position: relative;
   z-index: 1;
-  border-radius: var(--radius-xl);
-  padding: 56px clamp(24px, 6vw, 72px);
-  background: rgba(17, 17, 17, 0.7);
-  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 40px;
+  padding: 64px clamp(32px, 6vw, 80px);
+  background: linear-gradient(135deg, rgba(17, 17, 17, 0.85), rgba(26, 26, 26, 0.75));
+  border: 1.5px solid rgba(255, 255, 255, 0.12);
+  backdrop-filter: blur(30px);
+  -webkit-backdrop-filter: blur(30px);
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 32px;
-  box-shadow: var(--shadow-card);
+  gap: 40px;
+  box-shadow: var(--shadow-card), 0 0 80px rgba(255, 79, 0, 0.15);
+  transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+  overflow: hidden;
+}
+
+.ctaInner::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: radial-gradient(circle at top right, rgba(255, 79, 0, 0.15), transparent 70%);
+  opacity: 0;
+  transition: opacity 0.4s ease;
+  pointer-events: none;
+}
+
+.ctaInner:hover {
+  transform: translateY(-4px);
+  box-shadow: var(--shadow-card), 0 0 120px rgba(255, 79, 0, 0.25);
+  border-color: rgba(255, 79, 0, 0.3);
+}
+
+.ctaInner:hover::before {
+  opacity: 1;
 }
 
 .sectionLabel {

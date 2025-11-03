@@ -35,11 +35,29 @@
   letter-spacing: 0.18em;
   text-transform: uppercase;
   color: var(--color-text-secondary);
-  padding: 10px 18px;
+  padding: 12px 22px;
   border-radius: var(--radius-pill);
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(255, 255, 255, 0.06);
+  backdrop-filter: blur(10px);
   width: max-content;
+  transition: all 0.3s ease;
+  animation: float 3s ease-in-out infinite;
+}
+
+.tag:hover {
+  background: rgba(255, 255, 255, 0.1);
+  border-color: rgba(255, 255, 255, 0.15);
+  transform: translateY(-2px);
+}
+
+@keyframes float {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-5px);
+  }
 }
 
 .copy p {
@@ -94,12 +112,18 @@
 .deviceFrame {
   position: relative;
   width: clamp(280px, 48vw, 360px);
-  border-radius: 42px;
+  border-radius: 52px;
   padding: 32px 20px;
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.1), rgba(26, 26, 26, 0.6));
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  box-shadow: var(--shadow-elevated);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.12), rgba(26, 26, 26, 0.7));
+  border: 1.5px solid rgba(255, 255, 255, 0.15);
+  box-shadow: var(--shadow-elevated), 0 0 80px rgba(255, 79, 0, 0.15);
   overflow: hidden;
+  transition: transform 0.3s ease, box-shadow 0.3s ease;
+}
+
+.deviceFrame:hover {
+  transform: translateY(-8px) scale(1.02);
+  box-shadow: var(--shadow-elevated), 0 0 120px rgba(255, 79, 0, 0.25);
 }
 
 .deviceGlow {
@@ -124,12 +148,14 @@
   position: relative;
   z-index: 1;
   margin-top: 32px;
-  border-radius: 32px;
+  border-radius: 40px;
   padding: 32px 24px;
-  background: rgba(5, 5, 5, 0.6);
-  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgba(5, 5, 5, 0.7);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  backdrop-filter: blur(20px);
   display: grid;
   gap: 24px;
+  transition: background 0.3s ease;
 }
 
 .callAction {
@@ -193,6 +219,134 @@
 
 .statsWrapper {
   margin-top: calc(var(--spacing-unit) * 8);
+  position: relative;
+}
+
+.trustBadges {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 24px;
+  padding: 32px;
+  border-radius: 32px;
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.06), rgba(255, 255, 255, 0.03));
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  backdrop-filter: blur(30px);
+  -webkit-backdrop-filter: blur(30px);
+  position: relative;
+  overflow: hidden;
+}
+
+.trustBadges::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, rgba(255, 79, 0, 0.4), rgba(248, 161, 69, 0.4), transparent);
+}
+
+.trustBadge {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 16px 20px;
+  border-radius: 20px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+  cursor: pointer;
+}
+
+.trustBadge:hover {
+  background: rgba(255, 255, 255, 0.06);
+  border-color: rgba(255, 79, 0, 0.3);
+  transform: translateX(8px);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.2);
+}
+
+.trustIcon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, rgba(255, 79, 0, 0.2), rgba(248, 161, 69, 0.2));
+  border: 1.5px solid rgba(255, 79, 0, 0.4);
+  font-size: 16px;
+  color: var(--color-accent-secondary);
+  flex-shrink: 0;
+  transition: all 0.3s ease;
+}
+
+.trustBadge:hover .trustIcon {
+  transform: rotate(360deg) scale(1.1);
+  box-shadow: 0 0 20px rgba(255, 79, 0, 0.4);
+}
+
+.trustText {
+  font-size: var(--font-size-sm);
+  color: var(--color-text-secondary);
+  letter-spacing: 0.05em;
+  font-weight: 500;
+  transition: color 0.3s ease;
+}
+
+.trustBadge:hover .trustText {
+  color: var(--color-text-primary);
+}
+
+.floatingElements {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+  z-index: -1;
+}
+
+.floatingCircle1,
+.floatingCircle2,
+.floatingCircle3 {
+  position: absolute;
+  border-radius: 50%;
+  background: radial-gradient(circle at center, rgba(255, 79, 0, 0.15), transparent 70%);
+  filter: blur(40px);
+}
+
+.floatingCircle1 {
+  width: 300px;
+  height: 300px;
+  top: -50px;
+  left: 10%;
+  animation: floatUpDown 8s ease-in-out infinite;
+}
+
+.floatingCircle2 {
+  width: 250px;
+  height: 250px;
+  bottom: -30px;
+  right: 15%;
+  background: radial-gradient(circle at center, rgba(248, 161, 69, 0.12), transparent 70%);
+  animation: floatUpDown 10s ease-in-out infinite 2s;
+}
+
+.floatingCircle3 {
+  width: 200px;
+  height: 200px;
+  top: 50%;
+  right: 5%;
+  background: radial-gradient(circle at center, rgba(255, 79, 0, 0.1), transparent 70%);
+  animation: floatUpDown 12s ease-in-out infinite 4s;
+}
+
+@keyframes floatUpDown {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-30px);
+  }
 }
 
 .stats {
@@ -232,6 +386,10 @@
 
   .visual {
     order: -1;
+  }
+
+  .trustBadges {
+    grid-template-columns: 1fr;
   }
 
   .stats {

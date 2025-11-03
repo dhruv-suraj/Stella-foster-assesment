@@ -62,19 +62,53 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 20px 24px;
-  border-radius: var(--radius-lg);
-  background: rgba(255, 255, 255, 0.04);
-  border: 1px solid rgba(255, 255, 255, 0.08);
+  padding: 24px 28px;
+  border-radius: 24px;
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.06), rgba(255, 255, 255, 0.03));
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
   font-size: var(--font-size-md);
   letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--color-text-primary);
+  transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+  position: relative;
+  overflow: hidden;
+}
+
+.integrationItem::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 4px;
+  background: linear-gradient(180deg, var(--color-accent-primary), var(--color-accent-secondary));
+  transform: scaleY(0);
+  transform-origin: bottom;
+  transition: transform 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.integrationItem:hover {
+  transform: translateX(8px);
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.08), rgba(255, 255, 255, 0.04));
+  border-color: rgba(255, 79, 0, 0.3);
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.2), 0 0 40px rgba(255, 79, 0, 0.1);
+}
+
+.integrationItem:hover::before {
+  transform: scaleY(1);
 }
 
 .integrationItem span:last-child {
   font-size: var(--font-size-sm);
   color: var(--color-text-secondary);
+  transition: color 0.3s ease;
+}
+
+.integrationItem:hover span:last-child {
+  color: var(--color-accent-secondary);
 }
 
 @media (max-width: 960px) {

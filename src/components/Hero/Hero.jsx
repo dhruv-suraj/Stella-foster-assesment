@@ -9,6 +9,12 @@ const highlights = [
 
 const stats = [];
 
+const trustIndicators = [
+  { icon: '✓', text: 'Enterprise-grade Security' },
+  { icon: '✓', text: 'Real-time Analytics Dashboard' },
+  { icon: '✓', text: 'Available Worldwide' },
+];
+
 export default function Hero({ onDemoClick }) {
   const [heroRef, isHeroVisible] = useReveal();
   const [statsRef, areStatsVisible] = useReveal();
@@ -65,13 +71,19 @@ export default function Hero({ onDemoClick }) {
       </div>
 
       <div className={`container ${styles.statsWrapper}`} ref={statsRef}>
-        <div className={`${styles.stats} fade-in-up ${areStatsVisible ? 'is-visible' : ''}`}>
-          {stats.map((stat) => (
-            <div key={stat.label} className={styles.statItem}>
-              <span className={styles.statValue}>{stat.value}</span>
-              <span className={styles.statLabel}>{stat.label}</span>
+        <div className={`${styles.trustBadges} fade-in-up ${areStatsVisible ? 'is-visible' : ''}`}>
+          {trustIndicators.map((indicator, idx) => (
+            <div key={idx} className={styles.trustBadge}>
+              <span className={styles.trustIcon}>{indicator.icon}</span>
+              <span className={styles.trustText}>{indicator.text}</span>
             </div>
           ))}
+        </div>
+
+        <div className={styles.floatingElements}>
+          <div className={styles.floatingCircle1}></div>
+          <div className={styles.floatingCircle2}></div>
+          <div className={styles.floatingCircle3}></div>
         </div>
       </div>
     </section>
