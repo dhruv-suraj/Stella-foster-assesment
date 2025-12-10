@@ -16,22 +16,20 @@ export default function DashboardApp() {
   const vapiPublicKey = import.meta.env.VITE_VAPI_PUBLIC_KEY || '';
   const vapiPrivateKey = import.meta.env.VITE_VAPI_PRIVATE_KEY || '';
 
-  // Initialize auth from localStorage on mount
+  // BYPASS: Auto-login with mock user - no authentication required
   useEffect(() => {
-    const storedToken = localStorage.getItem('accessToken');
-    const storedUser = localStorage.getItem('user');
+    // Set mock user and token for seamless access
+    const mockUser = {
+      id: 'bypass-user-id',
+      organization_id: 'bypass-org-id',
+      email: 'admin@bypass.local',
+      full_name: 'Admin User',
+      role: 'owner'
+    };
+    const mockToken = 'bypass-token';
 
-    if (storedToken && storedUser) {
-      try {
-        setToken(storedToken);
-        setUser(JSON.parse(storedUser));
-      } catch (error) {
-        console.error('Failed to parse stored user data:', error);
-        localStorage.removeItem('accessToken');
-        localStorage.removeItem('user');
-      }
-    }
-
+    setUser(mockUser);
+    setToken(mockToken);
     setIsLoading(false);
   }, []);
 

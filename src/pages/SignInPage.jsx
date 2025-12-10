@@ -12,40 +12,8 @@ export default function SignInPage({ onBack, onSignIn }) {
 
   const handleSignIn = async (event) => {
     event.preventDefault();
-    setError('');
-
-    if (!email || !password) {
-      setError('Please fill in all fields');
-      return;
-    }
-
-    setIsLoading(true);
-
-    try {
-      const response = await fetch(`${API_URL}/api/auth/login`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email, password }),
-      });
-
-      if (!response.ok) {
-        const errorData = await response.json();
-        throw new Error(errorData.error || 'Invalid credentials');
-      }
-
-      const data = await response.json();
-
-      // Store token and user in localStorage
-      localStorage.setItem('accessToken', data.tokens.accessToken);
-      localStorage.setItem('user', JSON.stringify(data.user));
-
-      // Call the parent callback
-      onSignIn();
-    } catch (err) {
-      setError(err.message || 'Sign in failed. Please try again.');
-    } finally {
-      setIsLoading(false);
-    }
+    // BYPASS: Skip all validation and go directly to dashboard
+    onSignIn();
   };
 
   return (
@@ -95,7 +63,6 @@ export default function SignInPage({ onBack, onSignIn }) {
                   value={email}
                   onChange={(event) => setEmail(event.target.value)}
                   placeholder="you@example.com"
-                  required
                 />
               </div>
             </div>
@@ -114,7 +81,6 @@ export default function SignInPage({ onBack, onSignIn }) {
                   value={password}
                   onChange={(event) => setPassword(event.target.value)}
                   placeholder="Enter your password"
-                  required
                 />
                 <button
                   type="button"
