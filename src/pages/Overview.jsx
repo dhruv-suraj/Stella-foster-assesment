@@ -386,14 +386,6 @@ export default function Overview({
     event.target.value = '';
   };
 
-  const clearContacts = () => {
-    setCsvContacts([]);
-    setSelectedContact(null);
-    setSelectedContactIds([]);
-    setPhoneNumber('');
-    setCustomerName('');
-  };
-
   const updateContactAssistant = (contactId, assistant) => {
     setCsvContacts((previous) =>
       previous.map((contact) =>

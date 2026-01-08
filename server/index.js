@@ -10,6 +10,8 @@ import userRoutes from './routes/users.js';
 import assistantRoutes from './routes/assistants.js';
 import contactRoutes from './routes/contacts.js';
 import callLogRoutes from './routes/callLogs.js';
+import reminderRoutes from './routes/reminders.js';
+import setupDatabase from './setup-db.js';
 import { authenticateToken, validateOrgAccess } from './middleware/auth.js';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -44,13 +46,21 @@ if (process.env.DATABASE_URL) {
 
 export const pool = new Pool(poolConfig);
 
-// Test database connection
-pool.query('SELECT NOW()', (err, res) => {
+// Test database connection and setup tables
+pool.query('SELECT NOW()', async (err, res) => {
   if (err) {
     console.error('Database connection error:', err);
     process.exit(1);
   } else {
     console.log('✓ Database connected:', res.rows[0]);
+
+    // Run database setup (creates reminders table if needed)
+    try {
+      await setupDatabase();
+    } catch (error) {
+      console.error('Database setup failed:', error);
+      // Don't exit - table might already exist
+    }
   }
 });
 
@@ -117,6 +127,7 @@ app.get('/api/health', (req, res) => {
 
 // Public Routes (No authentication required)
 app.use('/api/auth', authRoutes);
+app.use('/api/reminders', reminderRoutes); // VAPI function calls need public access
 
 // Protected Routes (Require authentication)
 app.use('/api/users', authenticateToken, validateOrgAccess, userRoutes);
