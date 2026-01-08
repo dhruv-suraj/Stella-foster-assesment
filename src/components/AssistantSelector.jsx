@@ -16,6 +16,9 @@ export default function AssistantSelector({
   useEffect(() => {
     if (vapiPrivateKey) {
       loadAssistants();
+    } else {
+      setIsLoading(false);
+      setError('No API key configured');
     }
   }, [vapiPrivateKey]);
 

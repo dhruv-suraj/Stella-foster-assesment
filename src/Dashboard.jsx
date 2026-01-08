@@ -1,11 +1,6 @@
-import { LayoutDashboard, TrendingUp, Layers, FlaskConical, MessageCircle, LogOut, Settings, User, Zap } from 'lucide-react';
+import { LayoutDashboard, MessageCircle, LogOut, Settings } from 'lucide-react';
 import Overview from './pages/Overview';
-import Metrics from './pages/Metrics';
-import StructuredOutputs from './pages/StructuredOutputs';
-import TestSuites from './pages/TestSuites';
 import CallLogs from './pages/CallLogs';
-import Onboarding from './pages/Onboarding';
-import Profile from './pages/Profile';
 import AssistantSelector from './components/AssistantSelector';
 import Sidebar from './components/dashboard/Sidebar';
 
@@ -77,15 +72,7 @@ const LOGOUT_BUTTON_STYLE = {
 
 const navItems = [
   { id: 'overview', label: 'Overview', icon: LayoutDashboard },
-  { id: 'metrics', label: 'Metrics', icon: TrendingUp },
-  { id: 'structured-outputs', label: 'Structured Outputs', icon: Layers },
-  { id: 'test-suites', label: 'Test Suites', icon: FlaskConical },
   { id: 'call-logs', label: 'Call Logs', icon: MessageCircle },
-  { id: 'profile', label: 'Profile', icon: User },
-];
-
-const devOnlyNavItems = [
-  { id: 'onboarding', label: 'Onboarding', icon: Zap },
 ];
 
 export default function Dashboard({
@@ -102,14 +89,6 @@ export default function Dashboard({
   user,
   token,
 }) {
-  // Get nav items based on user role
-  const getUserNavItems = () => {
-    const items = [...navItems];
-    if (user?.role === 'owner') {
-      items.splice(5, 0, ...devOnlyNavItems); // Insert after metrics/before profile
-    }
-    return items;
-  };
   const renderPage = () => {
     switch (currentPage) {
       case 'overview':
@@ -127,29 +106,8 @@ export default function Dashboard({
             token={token}
           />
         );
-      case 'metrics':
-        return <Metrics callHistory={callHistory} />;
-      case 'structured-outputs':
-        return <StructuredOutputs callHistory={callHistory} />;
-      case 'test-suites':
-        return <TestSuites callHistory={callHistory} />;
       case 'call-logs':
         return <CallLogs callHistory={callHistory} vapiPrivateKey={vapiPrivateKey} token={token} user={user} />;
-      case 'onboarding':
-        return (
-          <Onboarding
-            token={token}
-            organizationId={user?.organization_id}
-          />
-        );
-      case 'profile':
-        return (
-          <Profile
-            token={token}
-            organizationId={user?.organization_id}
-            userEmail={user?.email}
-          />
-        );
       default:
         return (
           <Overview
@@ -168,27 +126,16 @@ export default function Dashboard({
     }
   };
 
-  const getAllNavItems = getUserNavItems();
-  const getPageTitle = () => getAllNavItems.find((item) => item.id === currentPage)?.label || 'Overview';
+  const getPageTitle = () => navItems.find((item) => item.id === currentPage)?.label || 'Overview';
 
   return (
     <div style={SHELL_STYLE}>
-      <Sidebar items={getAllNavItems} activeId={currentPage} onSelect={setCurrentPage} />
+      <Sidebar items={navItems} activeId={currentPage} onSelect={setCurrentPage} />
 
       <div style={{ flex: 1, display: 'flex', flexDirection: 'column', position: 'relative', overflow: 'hidden' }}>
         <header style={HEADER_STYLE}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '24px', flex: 1 }}>
             <h2 style={{ margin: 0, fontSize: '26px', fontWeight: 700, letterSpacing: '-0.04em' }}>{getPageTitle()}</h2>
-            {currentPage === 'overview' && user?.role === 'owner' && (
-              <div style={{ flex: 1, maxWidth: '360px' }}>
-                <AssistantSelector
-                  vapiPublicKey={vapiPublicKey}
-                  selectedAssistantId={selectedAssistant?.id}
-                  onAssistantChange={onAssistantChange}
-                  assistantDetails={assistantDetails}
-                />
-              </div>
-            )}
           </div>
 
           <div style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>

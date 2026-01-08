@@ -91,9 +91,9 @@ export default function Overview({
       setAvailableAssistants(assistants);
       console.log('Available assistants set to:', assistants);
 
-      // For non-owner users, auto-select the first assigned assistant only if not already selected
-      if (user?.role !== 'owner' && assistants.length > 0 && !selectedAssistant) {
-        console.log('Auto-selecting first assistant for client');
+      // Auto-select the first assistant if not already selected
+      if (assistants.length > 0 && !selectedAssistant) {
+        console.log('Auto-selecting first assistant');
         onAssistantChange(assistants[0]);
       }
 
@@ -779,86 +779,6 @@ export default function Overview({
                 </div>
               </div>
             </div>
-            <div className={styles.assistantPanel}>
-              <p className={styles.assistantLabel}>Assistant</p>
-              {user?.role === 'owner' ? (
-                <>
-                  <AssistantSelector
-                    vapiPrivateKey={vapiPrivateKey}
-                    selectedAssistantId={selectedAssistant?.id}
-                    onAssistantChange={handleAssistantChange}
-                    assistantDetails={assistantMeta}
-                  />
-                  {assistantMeta ? (
-                    <div className={styles.smallText}>
-                      <strong>{assistantMeta.name}</strong>
-                      {assistantMetaLines.length > 0 && (
-                        <>
-                          <br />
-                          {assistantMetaLines.join(' · ')}
-                        </>
-                      )}
-                    </div>
-                  ) : (
-                    <div className={styles.smallText}>Choose an assistant to unlock outbound calling.</div>
-                  )}
-                </>
-              ) : (
-                <>
-                  {availableAssistants && availableAssistants.length > 0 ? (
-                    <div style={{ marginTop: '12px' }}>
-                      <select
-                        value={selectedAssistant?.id || ''}
-                        onChange={(e) => {
-                          const assistant = availableAssistants.find((a) => a.id === e.target.value);
-                          if (assistant) onAssistantChange(assistant);
-                        }}
-                        style={{
-                          width: '100%',
-                          padding: '12px 16px',
-                          borderRadius: '8px',
-                          border: '1px solid rgba(255, 255, 255, 0.2)',
-                          background: 'rgba(255, 255, 255, 0.05)',
-                          color: '#f5f5f5',
-                          fontSize: '14px',
-                          fontFamily: 'inherit',
-                          cursor: 'pointer',
-                          transition: 'all 0.2s ease',
-                        }}
-                        onFocus={(e) => {
-                          e.currentTarget.style.borderColor = '#ff4f00';
-                          e.currentTarget.style.background = 'rgba(255, 79, 0, 0.1)';
-                        }}
-                        onBlur={(e) => {
-                          e.currentTarget.style.borderColor = 'rgba(255, 255, 255, 0.2)';
-                          e.currentTarget.style.background = 'rgba(255, 255, 255, 0.05)';
-                        }}
-                      >
-                        <option value="">Select an assistant...</option>
-                        {availableAssistants.map((assistant) => (
-                          <option key={assistant.id} value={assistant.id}>
-                            {assistant.name} - {typeof assistant.model === 'string' ? assistant.model : (assistant.model?.model || 'N/A')}
-                          </option>
-                        ))}
-                      </select>
-                      {selectedAssistant && (
-                        <div className={styles.smallText} style={{ marginTop: '12px' }}>
-                          <strong>{selectedAssistant.name}</strong>
-                          {assistantMetaLines.length > 0 && (
-                            <>
-                              <br />
-                              {assistantMetaLines.join(' · ')}
-                            </>
-                          )}
-                        </div>
-                      )}
-                    </div>
-                  ) : (
-                    <div className={styles.smallText}>Loading assigned assistants...</div>
-                  )}
-                </>
-              )}
-            </div>
           </div>
         </section>
 
@@ -885,20 +805,6 @@ export default function Overview({
                 onChange={(event) => setPhoneNumber(event.target.value)}
                 placeholder="+1 (555) 123-4567"
               />
-            </div>
-            <div className={styles.uploadRow}>
-              <span className={styles.inputLabel}>CSV Contacts</span>
-              <div className={styles.buttonRow}>
-                <button type="button" className={styles.buttonPrimary} onClick={() => setShowImportModal(true)}>
-                  Upload CSV
-                </button>
-                {hasContacts && (
-                  <button type="button" className={styles.buttonGhost} onClick={clearContacts}>
-                    Clear List
-                  </button>
-                )}
-              </div>
-              <p className={styles.helperText}>Drop in a spreadsheet to preload callers and enable batch mode.</p>
             </div>
           </div>
         </section>
@@ -933,7 +839,7 @@ export default function Overview({
           </div>
         </section>
 
-        {hasContacts ? (
+        {hasContacts && (
           <section className={`${styles.card} ${styles.contactCard}`}>
             <div className={styles.alignEnd}>
               <div>
@@ -1017,16 +923,6 @@ export default function Overview({
                 ? `Auto-fill ready: ${selectedContact.name}`
                 : 'Select a contact to set them as the active caller.'}
             </span>
-          </section>
-        ) : (
-          <section className={`${styles.card} ${styles.contactCard}`}>
-            <h3 style={{ margin: 0, fontWeight: 600 }}>No contacts yet</h3>
-            <p className={styles.helperText}>
-              Upload a CSV to preload customer numbers, assign assistants, and launch batch calls in a single click.
-            </p>
-            <button type="button" className={styles.buttonPrimary} onClick={() => setShowImportModal(true)}>
-              Upload CSV
-            </button>
           </section>
         )}
 
